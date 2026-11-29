@@ -18,13 +18,17 @@ class MonthlyAllowanceTest {
     /** A quarter of a second past midnight on 2026-11-14, UTC, which the instant named truncates to its second. */
     private val now = Instant.fromEpochMilliseconds(1_794_614_400_250)
 
-    /** The policy an organization's allowance is counted under, a month long. */
-    private val monthPolicy = "\"month\";q=300000;w=2678400"
+    /** The last second of November 2026, UTC: a period's last second, which renews on the 1st. */
+    private val lastSecond = Instant.fromEpochSeconds(1_796_083_199)
 
-    /** The error a `429` the API answers with [headers] raises at [now]. */
+    /** The policy an organization's allowance is counted under, a month long. */
+    private val monthPolicy = "\"month\";q=300000;w=2592000"
+
+    /** The error a `429` the API answers with [headers] raises at [answeredAt], [now] unless said. */
     private fun refusal(
         headers: Map<String, String>,
         code: String = "TOO_MANY_REQUESTS",
+        answeredAt: Instant = now,
     ): ApiException =
         AnswerError.exception(
             429,
@@ -32,7 +36,7 @@ class MonthlyAllowanceTest {
             ErrorEnvelope.read(
                 """{"errors":[{"message":"Allowance used.","extensions":{"code":"$code"}}]}""".encodeToByteArray(),
             ),
-            now,
+            answeredAt,
             null,
         )
 
@@ -57,11 +61,11 @@ class MonthlyAllowanceTest {
         assertEquals(
             "The organization's monthly allowance on this API is spent: it renews when the next billing period " +
                 "begins " +
-                "in 1036800 seconds (at 2026-11-26T00:00:00Z), so this call is not repeated before then. A larger " +
+                "in 1468800 seconds (at 2026-12-01T00:00:00Z), so this call is not repeated before then. A larger " +
                 "allowance is set in the organization's agreement with Mountaya (https://mountaya.com/en/contact/).",
-            MonthlyAllowance.step(1_036_800.seconds, now),
+            MonthlyAllowance.step(1_468_800.seconds, now),
         )
-        assertTrue("begins in 1 second (at 2026-11-14T00:00:01Z), so" in MonthlyAllowance.step(1.seconds, now))
+        assertTrue("begins in 1 second (at 2026-12-01T00:00:00Z), so" in MonthlyAllowance.step(1.seconds, lastSecond))
     }
 
     @Test
@@ -85,18 +89,18 @@ class MonthlyAllowanceTest {
         val spent =
             refusal(
                 mapOf(
-                    "Retry-After" to "1036800",
-                    "RateLimit" to "\"month\";r=0;t=1036800",
+                    "Retry-After" to "1468800",
+                    "RateLimit" to "\"month\";r=0;t=1468800",
                     "RateLimit-Policy" to monthPolicy,
                 ),
             )
 
         assertIs<RateLimitException>(spent)
-        assertEquals(1_036_800.seconds, spent.retryAfter)
+        assertEquals(1_468_800.seconds, spent.retryAfter)
         assertEquals(
             "429 TOO_MANY_REQUESTS: Allowance used. The organization's monthly allowance on this API is spent: " +
                 "it renews " +
-                "when the next billing period begins in 1036800 seconds (at 2026-11-26T00:00:00Z), so this call " +
+                "when the next billing period begins in 1468800 seconds (at 2026-12-01T00:00:00Z), so this call " +
                 "is not " +
                 "repeated before then. A larger allowance is set in the organization's agreement with Mountaya " +
                 "(https://mountaya.com/en/contact/).",
@@ -105,8 +109,11 @@ class MonthlyAllowanceTest {
         // In the last seconds of a period the wait is shorter than a minute's: the state, not the wait,
         // says it is the allowance.
         val last =
-            refusal(mapOf("Retry-After" to "1", "RateLimit" to "\"month\";r=0;t=1", "RateLimit-Policy" to monthPolicy))
-        assertTrue("begins in 1 second (at 2026-11-14T00:00:01Z), so" in last.message)
+            refusal(
+                mapOf("Retry-After" to "1", "RateLimit" to "\"month\";r=0;t=1", "RateLimit-Policy" to monthPolicy),
+                answeredAt = lastSecond,
+            )
+        assertTrue("begins in 1 second (at 2026-12-01T00:00:00Z), so" in last.message)
     }
 
     @Test
@@ -115,7 +122,7 @@ class MonthlyAllowanceTest {
             refusal(
                 mapOf(
                     "Retry-After" to "23",
-                    "RateLimit" to "\"month\";r=0;t=1036800, \"minute\";r=0;t=23",
+                    "RateLimit" to "\"month\";r=0;t=1468800, \"minute\";r=0;t=23",
                     "RateLimit-Policy" to "$monthPolicy, \"minute\";q=60;w=60",
                 ),
             )
@@ -123,13 +130,13 @@ class MonthlyAllowanceTest {
             refusal(
                 mapOf(
                     "Retry-After" to "23",
-                    "RateLimit" to "\"month\";r=41;t=1036800",
+                    "RateLimit" to "\"month\";r=41;t=1468800",
                     "RateLimit-Policy" to monthPolicy,
                 ),
             )
         val ceiling =
             refusal(
-                mapOf("RateLimit" to "\"month\";r=0;t=1036800", "RateLimit-Policy" to monthPolicy),
+                mapOf("RateLimit" to "\"month\";r=0;t=1468800", "RateLimit-Policy" to monthPolicy),
                 code = "LIMIT_REACHED",
             )
 

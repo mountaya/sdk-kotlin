@@ -3281,6 +3281,10 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
             final fun <get-current_period_end_at>(): kotlin.time/Instant // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.current_period_end_at.<get-current_period_end_at>|<get-current_period_end_at>(){}[0]
         final val discount // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.discount|{}discount[0]
             final fun <get-discount>(): com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount? // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.discount.<get-discount>|<get-discount>(){}[0]
+        final val end_reason // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.end_reason|{}end_reason[0]
+            final fun <get-end_reason>(): com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason? // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.end_reason.<get-end_reason>|<get-end_reason>(){}[0]
+        final val ended_at // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.ended_at|{}ended_at[0]
+            final fun <get-ended_at>(): kotlin.time/Instant? // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.ended_at.<get-ended_at>|<get-ended_at>(){}[0]
         final val items // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.items|{}items[0]
             final fun <get-items>(): kotlin.collections/List<com.mountaya.admin.generated/AdminSchema.OrganizationSubscriptionItem> // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.items.<get-items>|<get-items>(){}[0]
         final val paused // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.paused|{}paused[0]
@@ -3310,7 +3314,7 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
         final object Companion { // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Companion|null[0]
             final val $childSerializers // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Companion.$childSerializers|{}$childSerializers[0]
 
-            final fun invoke(com.mountaya.admin.generated/AdminSchema.SubscriptionStatus, com.mountaya.admin.generated/AdminSchema.SubscriptionCollectionMethod, kotlin/String, kotlin.collections/List<com.mountaya.admin.generated/AdminSchema.OrganizationSubscriptionItem>, kotlin.time/Instant, kotlin/Boolean, kotlin/Boolean, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.OrganizationSubscription // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Companion.invoke|invoke(com.mountaya.admin.generated.AdminSchema.SubscriptionStatus;com.mountaya.admin.generated.AdminSchema.SubscriptionCollectionMethod;kotlin.String;kotlin.collections.List<com.mountaya.admin.generated.AdminSchema.OrganizationSubscriptionItem>;kotlin.time.Instant;kotlin.Boolean;kotlin.Boolean;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.OrganizationSubscription.Builder,kotlin.Unit>){}[0]
+            final fun invoke(com.mountaya.admin.generated/AdminSchema.SubscriptionStatus, com.mountaya.admin.generated/AdminSchema.SubscriptionCollectionMethod, kotlin/String, kotlin.collections/List<com.mountaya.admin.generated/AdminSchema.OrganizationSubscriptionItem>, kotlin.time/Instant, kotlin/Boolean, kotlin/Boolean, kotlin.time/Instant?, com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason?, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.OrganizationSubscription // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Companion.invoke|invoke(com.mountaya.admin.generated.AdminSchema.SubscriptionStatus;com.mountaya.admin.generated.AdminSchema.SubscriptionCollectionMethod;kotlin.String;kotlin.collections.List<com.mountaya.admin.generated.AdminSchema.OrganizationSubscriptionItem>;kotlin.time.Instant;kotlin.Boolean;kotlin.Boolean;kotlin.time.Instant?;com.mountaya.admin.generated.AdminSchema.SubscriptionEndReason?;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.OrganizationSubscription.Builder,kotlin.Unit>){}[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.OrganizationSubscription> // com.mountaya.admin.generated/AdminSchema.OrganizationSubscription.Companion.serializer|serializer(){}[0]
         }
     }
@@ -3823,10 +3827,14 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
     final class PromotionCodePreview { // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview|null[0]
         final val amount_off // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.amount_off|{}amount_off[0]
             final fun <get-amount_off>(): kotlin/Long? // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.amount_off.<get-amount_off>|<get-amount_off>(){}[0]
+        final val covers_through // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.covers_through|{}covers_through[0]
+            final fun <get-covers_through>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.covers_through.<get-covers_through>|<get-covers_through>(){}[0]
         final val currency // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.currency|{}currency[0]
             final fun <get-currency>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.currency.<get-currency>|<get-currency>(){}[0]
         final val duration // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.duration|{}duration[0]
             final fun <get-duration>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.duration.<get-duration>|<get-duration>(){}[0]
+        final val duration_in_months // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.duration_in_months|{}duration_in_months[0]
+            final fun <get-duration_in_months>(): kotlin/Long? // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.duration_in_months.<get-duration_in_months>|<get-duration_in_months>(){}[0]
         final val label // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.label|{}label[0]
             final fun <get-label>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.label.<get-label>|<get-label>(){}[0]
         final val percent_off // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.percent_off|{}percent_off[0]
@@ -3842,12 +3850,18 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
             final var amount_off // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.amount_off|{}amount_off[0]
                 final fun <get-amount_off>(): kotlin/Long // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.amount_off.<get-amount_off>|<get-amount_off>(){}[0]
                 final fun <set-amount_off>(kotlin/Long) // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.amount_off.<set-amount_off>|<set-amount_off>(kotlin.Long){}[0]
+            final var covers_through // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.covers_through|{}covers_through[0]
+                final fun <get-covers_through>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.covers_through.<get-covers_through>|<get-covers_through>(){}[0]
+                final fun <set-covers_through>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.covers_through.<set-covers_through>|<set-covers_through>(kotlin.String){}[0]
             final var currency // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.currency|{}currency[0]
                 final fun <get-currency>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.currency.<get-currency>|<get-currency>(){}[0]
                 final fun <set-currency>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.currency.<set-currency>|<set-currency>(kotlin.String){}[0]
             final var duration // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.duration|{}duration[0]
                 final fun <get-duration>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.duration.<get-duration>|<get-duration>(){}[0]
                 final fun <set-duration>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.duration.<set-duration>|<set-duration>(kotlin.String){}[0]
+            final var duration_in_months // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.duration_in_months|{}duration_in_months[0]
+                final fun <get-duration_in_months>(): kotlin/Long // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.duration_in_months.<get-duration_in_months>|<get-duration_in_months>(){}[0]
+                final fun <set-duration_in_months>(kotlin/Long) // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.duration_in_months.<set-duration_in_months>|<set-duration_in_months>(kotlin.Long){}[0]
             final var label // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.label|{}label[0]
                 final fun <get-label>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.label.<get-label>|<get-label>(){}[0]
                 final fun <set-label>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.PromotionCodePreview.Builder.label.<set-label>|<set-label>(kotlin.String){}[0]
@@ -4222,6 +4236,8 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
     final class SubscriptionDiscount { // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount|null[0]
         final val amount_off // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.amount_off|{}amount_off[0]
             final fun <get-amount_off>(): kotlin/Long? // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.amount_off.<get-amount_off>|<get-amount_off>(){}[0]
+        final val covers_through // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.covers_through|{}covers_through[0]
+            final fun <get-covers_through>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.covers_through.<get-covers_through>|<get-covers_through>(){}[0]
         final val currency // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.currency|{}currency[0]
             final fun <get-currency>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.currency.<get-currency>|<get-currency>(){}[0]
         final val duration // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.duration|{}duration[0]
@@ -4259,7 +4275,7 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
         }
 
         final object Companion { // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.Companion|null[0]
-            final fun invoke(kotlin/String, kotlin.time/Instant?, kotlin/String, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.Companion.invoke|invoke(kotlin.String;kotlin.time.Instant?;kotlin.String;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.SubscriptionDiscount.Builder,kotlin.Unit>){}[0]
+            final fun invoke(kotlin/String, kotlin.time/Instant?, kotlin/String?, kotlin/String, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.Companion.invoke|invoke(kotlin.String;kotlin.time.Instant?;kotlin.String?;kotlin.String;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.SubscriptionDiscount.Builder,kotlin.Unit>){}[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount> // com.mountaya.admin.generated/AdminSchema.SubscriptionDiscount.Companion.serializer|serializer(){}[0]
         }
     }
@@ -4292,6 +4308,10 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
     }
 
     final class UsageDataPoint { // com.mountaya.admin.generated/AdminSchema.UsageDataPoint|null[0]
+        final val client_name // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.client_name|{}client_name[0]
+            final fun <get-client_name>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.client_name.<get-client_name>|<get-client_name>(){}[0]
+        final val client_version // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.client_version|{}client_version[0]
+            final fun <get-client_version>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.client_version.<get-client_version>|<get-client_version>(){}[0]
         final val date // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.date|{}date[0]
             final fun <get-date>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.date.<get-date>|<get-date>(){}[0]
         final val metric // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.metric|{}metric[0]
@@ -4321,12 +4341,16 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
         }
 
         final object Companion { // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.Companion|null[0]
-            final fun invoke(kotlin/String, com.mountaya.admin.generated/AdminSchema.UsageDataResourceType, com.mountaya.admin.generated/AdminSchema.UsageDataSurface, com.mountaya.admin.generated/AdminSchema.UsageMetric, com.mountaya.admin.generated/AdminSchema.UsageStatusClass, kotlin/Long, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.UsageDataPoint.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.UsageDataPoint // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.Companion.invoke|invoke(kotlin.String;com.mountaya.admin.generated.AdminSchema.UsageDataResourceType;com.mountaya.admin.generated.AdminSchema.UsageDataSurface;com.mountaya.admin.generated.AdminSchema.UsageMetric;com.mountaya.admin.generated.AdminSchema.UsageStatusClass;kotlin.Long;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.UsageDataPoint.Builder,kotlin.Unit>){}[0]
+            final fun invoke(kotlin/String, com.mountaya.admin.generated/AdminSchema.UsageDataResourceType, com.mountaya.admin.generated/AdminSchema.UsageDataSurface, com.mountaya.admin.generated/AdminSchema.UsageClientName, kotlin/String?, com.mountaya.admin.generated/AdminSchema.UsageMetric, com.mountaya.admin.generated/AdminSchema.UsageStatusClass, kotlin/Long, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.UsageDataPoint.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.UsageDataPoint // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.Companion.invoke|invoke(kotlin.String;com.mountaya.admin.generated.AdminSchema.UsageDataResourceType;com.mountaya.admin.generated.AdminSchema.UsageDataSurface;com.mountaya.admin.generated.AdminSchema.UsageClientName;kotlin.String?;com.mountaya.admin.generated.AdminSchema.UsageMetric;com.mountaya.admin.generated.AdminSchema.UsageStatusClass;kotlin.Long;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.UsageDataPoint.Builder,kotlin.Unit>){}[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.UsageDataPoint> // com.mountaya.admin.generated/AdminSchema.UsageDataPoint.Companion.serializer|serializer(){}[0]
         }
     }
 
     final class UsageTilePoint { // com.mountaya.admin.generated/AdminSchema.UsageTilePoint|null[0]
+        final val client_name // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.client_name|{}client_name[0]
+            final fun <get-client_name>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.client_name.<get-client_name>|<get-client_name>(){}[0]
+        final val client_version // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.client_version|{}client_version[0]
+            final fun <get-client_version>(): kotlin/String? // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.client_version.<get-client_version>|<get-client_version>(){}[0]
         final val date // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.date|{}date[0]
             final fun <get-date>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.date.<get-date>|<get-date>(){}[0]
         final val requests // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.requests|{}requests[0]
@@ -4354,7 +4378,7 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
         }
 
         final object Companion { // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.Companion|null[0]
-            final fun invoke(kotlin/String, com.mountaya.admin.generated/AdminSchema.UsageTileResourceType, com.mountaya.admin.generated/AdminSchema.UsageTileSurface, com.mountaya.admin.generated/AdminSchema.UsageStatusClass, kotlin/Long, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.UsageTilePoint.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.UsageTilePoint // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.Companion.invoke|invoke(kotlin.String;com.mountaya.admin.generated.AdminSchema.UsageTileResourceType;com.mountaya.admin.generated.AdminSchema.UsageTileSurface;com.mountaya.admin.generated.AdminSchema.UsageStatusClass;kotlin.Long;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.UsageTilePoint.Builder,kotlin.Unit>){}[0]
+            final fun invoke(kotlin/String, com.mountaya.admin.generated/AdminSchema.UsageTileResourceType, com.mountaya.admin.generated/AdminSchema.UsageTileSurface, com.mountaya.admin.generated/AdminSchema.UsageClientName, kotlin/String?, com.mountaya.admin.generated/AdminSchema.UsageStatusClass, kotlin/Long, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.UsageTilePoint.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.UsageTilePoint // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.Companion.invoke|invoke(kotlin.String;com.mountaya.admin.generated.AdminSchema.UsageTileResourceType;com.mountaya.admin.generated.AdminSchema.UsageTileSurface;com.mountaya.admin.generated.AdminSchema.UsageClientName;kotlin.String?;com.mountaya.admin.generated.AdminSchema.UsageStatusClass;kotlin.Long;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.UsageTilePoint.Builder,kotlin.Unit>){}[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.UsageTilePoint> // com.mountaya.admin.generated/AdminSchema.UsageTilePoint.Companion.serializer|serializer(){}[0]
         }
     }
@@ -6051,6 +6075,37 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
         }
     }
 
+    final value class SubscriptionEndReason { // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason|null[0]
+        constructor <init>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.<init>|<init>(kotlin.String){}[0]
+
+        final val value // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.value|{}value[0]
+            final fun <get-value>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.value.<get-value>|<get-value>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason> { // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.$serializer|null[0]
+            final val descriptor // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason) // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.mountaya.admin.generated.AdminSchema.SubscriptionEndReason){}[0]
+        }
+
+        final object Companion { // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion|null[0]
+            final val PaymentDisputed // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.PaymentDisputed|{}PaymentDisputed[0]
+                final fun <get-PaymentDisputed>(): com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.PaymentDisputed.<get-PaymentDisputed>|<get-PaymentDisputed>(){}[0]
+            final val PaymentFailed // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.PaymentFailed|{}PaymentFailed[0]
+                final fun <get-PaymentFailed>(): com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.PaymentFailed.<get-PaymentFailed>|<get-PaymentFailed>(){}[0]
+            final val Requested // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.Requested|{}Requested[0]
+                final fun <get-Requested>(): com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.Requested.<get-Requested>|<get-Requested>(){}[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason> // com.mountaya.admin.generated/AdminSchema.SubscriptionEndReason.Companion.serializer|serializer(){}[0]
+        }
+    }
+
     final value class SubscriptionStatus { // com.mountaya.admin.generated/AdminSchema.SubscriptionStatus|null[0]
         constructor <init>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.SubscriptionStatus.<init>|<init>(kotlin.String){}[0]
 
@@ -6089,6 +6144,41 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
                 final fun <get-Unpaid>(): com.mountaya.admin.generated/AdminSchema.SubscriptionStatus // com.mountaya.admin.generated/AdminSchema.SubscriptionStatus.Companion.Unpaid.<get-Unpaid>|<get-Unpaid>(){}[0]
 
             final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.SubscriptionStatus> // com.mountaya.admin.generated/AdminSchema.SubscriptionStatus.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final value class UsageClientName { // com.mountaya.admin.generated/AdminSchema.UsageClientName|null[0]
+        constructor <init>(kotlin/String) // com.mountaya.admin.generated/AdminSchema.UsageClientName.<init>|<init>(kotlin.String){}[0]
+
+        final val value // com.mountaya.admin.generated/AdminSchema.UsageClientName.value|{}value[0]
+            final fun <get-value>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.UsageClientName.value.<get-value>|<get-value>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.mountaya.admin.generated/AdminSchema.UsageClientName.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.mountaya.admin.generated/AdminSchema.UsageClientName.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.mountaya.admin.generated/AdminSchema.UsageClientName.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.mountaya.admin.generated/AdminSchema.UsageClientName> { // com.mountaya.admin.generated/AdminSchema.UsageClientName.$serializer|null[0]
+            final val descriptor // com.mountaya.admin.generated/AdminSchema.UsageClientName.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.mountaya.admin.generated/AdminSchema.UsageClientName.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.mountaya.admin.generated/AdminSchema.UsageClientName.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageClientName.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.mountaya.admin.generated/AdminSchema.UsageClientName) // com.mountaya.admin.generated/AdminSchema.UsageClientName.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.mountaya.admin.generated.AdminSchema.UsageClientName){}[0]
+        }
+
+        final object Companion { // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion|null[0]
+            final val SdkDart // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkDart|{}SdkDart[0]
+                final fun <get-SdkDart>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkDart.<get-SdkDart>|<get-SdkDart>(){}[0]
+            final val SdkKotlin // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkKotlin|{}SdkKotlin[0]
+                final fun <get-SdkKotlin>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkKotlin.<get-SdkKotlin>|<get-SdkKotlin>(){}[0]
+            final val SdkSwift // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkSwift|{}SdkSwift[0]
+                final fun <get-SdkSwift>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkSwift.<get-SdkSwift>|<get-SdkSwift>(){}[0]
+            final val SdkTypescript // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkTypescript|{}SdkTypescript[0]
+                final fun <get-SdkTypescript>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.SdkTypescript.<get-SdkTypescript>|<get-SdkTypescript>(){}[0]
+            final val Unknown // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.Unknown|{}Unknown[0]
+                final fun <get-Unknown>(): com.mountaya.admin.generated/AdminSchema.UsageClientName // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.Unknown.<get-Unknown>|<get-Unknown>(){}[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.UsageClientName> // com.mountaya.admin.generated/AdminSchema.UsageClientName.Companion.serializer|serializer(){}[0]
         }
     }
 

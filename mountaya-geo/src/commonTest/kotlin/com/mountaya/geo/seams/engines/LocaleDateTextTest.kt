@@ -11,7 +11,7 @@ class LocaleDateTextTest {
     @Test
     fun aDateIsWrittenInTheLocaleAndTheZoneItNames() {
         assertEquals("March 14, 2026", localeDateText(piDay, "en-US", "UTC", DateLength.Long, null))
-        assertEquals("14 mars 2026", localeDateText(piDay, "fr-FR", "UTC", DateLength.Long, null))
+        assertEquals("14\u00A0mars\u00A02026", localeDateText(piDay, "fr-FR", "UTC", DateLength.Long, null))
         // Midnight in UTC is the evening before in New York.
         assertEquals("March 13, 2026", localeDateText(piDay, "en-US", "America/New_York", DateLength.Long, null))
     }
@@ -31,7 +31,7 @@ class LocaleDateTextTest {
     @Test
     fun aDateWithATimeIsJoinedAsTheLocaleJoinsADateOfThatLengthInTheGregorianCalendar() {
         assertEquals(
-            "14/03/2026 05:45:00",
+            "14/03/2026\u00A005:45:00",
             localeDateText(piDay, "fr-FR", "Asia/Kathmandu", DateLength.Short, TimeLength.Medium),
         )
         assertEquals(

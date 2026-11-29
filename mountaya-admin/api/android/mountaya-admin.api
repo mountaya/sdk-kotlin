@@ -2267,6 +2267,8 @@ public final class com/mountaya/admin/generated/AdminSchema$OrganizationSubscrip
 	public final fun getCurrency ()Ljava/lang/String;
 	public final fun getCurrent_period_end_at ()Lkotlin/time/Instant;
 	public final fun getDiscount ()Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount;
+	public final fun getEnd_reason-kvVoagk ()Ljava/lang/String;
+	public final fun getEnded_at ()Lkotlin/time/Instant;
 	public final fun getItems ()Ljava/util/List;
 	public final fun getPaused ()Z
 	public final fun getStatus-BQ0zItA ()Ljava/lang/String;
@@ -2290,8 +2292,8 @@ public final class com/mountaya/admin/generated/AdminSchema$OrganizationSubscrip
 }
 
 public final class com/mountaya/admin/generated/AdminSchema$OrganizationSubscription$Companion {
-	public final fun invoke-xefu-Wk (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;ZZLkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationSubscription;
-	public static synthetic fun invoke-xefu-Wk$default (Lcom/mountaya/admin/generated/AdminSchema$OrganizationSubscription$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;ZZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationSubscription;
+	public final fun invoke-srT_v9s (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;ZZLkotlin/time/Instant;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationSubscription;
+	public static synthetic fun invoke-srT_v9s$default (Lcom/mountaya/admin/generated/AdminSchema$OrganizationSubscription$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/time/Instant;ZZLkotlin/time/Instant;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationSubscription;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -2747,8 +2749,10 @@ public final class com/mountaya/admin/generated/AdminSchema$PromotionCodePreview
 	public static final field Companion Lcom/mountaya/admin/generated/AdminSchema$PromotionCodePreview$Companion;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAmount_off ()Ljava/lang/Long;
+	public final fun getCovers_through ()Ljava/lang/String;
 	public final fun getCurrency ()Ljava/lang/String;
 	public final fun getDuration ()Ljava/lang/String;
+	public final fun getDuration_in_months ()Ljava/lang/Long;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getPercent_off ()Ljava/lang/Double;
 	public final fun getValid ()Z
@@ -2768,13 +2772,17 @@ public final synthetic class com/mountaya/admin/generated/AdminSchema$PromotionC
 
 public final class com/mountaya/admin/generated/AdminSchema$PromotionCodePreview$Builder {
 	public final synthetic fun getAmount_off ()J
+	public final synthetic fun getCovers_through ()Ljava/lang/String;
 	public final synthetic fun getCurrency ()Ljava/lang/String;
 	public final synthetic fun getDuration ()Ljava/lang/String;
+	public final synthetic fun getDuration_in_months ()J
 	public final synthetic fun getLabel ()Ljava/lang/String;
 	public final synthetic fun getPercent_off ()D
 	public final fun setAmount_off (J)V
+	public final fun setCovers_through (Ljava/lang/String;)V
 	public final fun setCurrency (Ljava/lang/String;)V
 	public final fun setDuration (Ljava/lang/String;)V
+	public final fun setDuration_in_months (J)V
 	public final fun setLabel (Ljava/lang/String;)V
 	public final fun setPercent_off (D)V
 }
@@ -3172,6 +3180,7 @@ public final class com/mountaya/admin/generated/AdminSchema$SubscriptionDiscount
 	public static final field Companion Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount$Companion;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAmount_off ()Ljava/lang/Long;
+	public final fun getCovers_through ()Ljava/lang/String;
 	public final fun getCurrency ()Ljava/lang/String;
 	public final fun getDuration ()Ljava/lang/String;
 	public final fun getEnds_at ()Lkotlin/time/Instant;
@@ -3201,8 +3210,40 @@ public final class com/mountaya/admin/generated/AdminSchema$SubscriptionDiscount
 }
 
 public final class com/mountaya/admin/generated/AdminSchema$SubscriptionDiscount$Companion {
-	public final fun invoke (Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount;
-	public static synthetic fun invoke$default (Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount$Companion;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount;
+	public final fun invoke (Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount;
+	public static synthetic fun invoke$default (Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount$Companion;Ljava/lang/String;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$SubscriptionDiscount;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/mountaya/admin/generated/AdminSchema$SubscriptionEndReason {
+	public static final field Companion Lcom/mountaya/admin/generated/AdminSchema$SubscriptionEndReason$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/mountaya/admin/generated/AdminSchema$SubscriptionEndReason;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class com/mountaya/admin/generated/AdminSchema$SubscriptionEndReason$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/mountaya/admin/generated/AdminSchema$SubscriptionEndReason$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-KJ80-x0 (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-8d12PPg (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+}
+
+public final class com/mountaya/admin/generated/AdminSchema$SubscriptionEndReason$Companion {
+	public final fun getPaymentDisputed-u7itCzA ()Ljava/lang/String;
+	public final fun getPaymentFailed-u7itCzA ()Ljava/lang/String;
+	public final fun getRequested-u7itCzA ()Ljava/lang/String;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -3271,9 +3312,45 @@ public final class com/mountaya/admin/generated/AdminSchema$TaxId$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class com/mountaya/admin/generated/AdminSchema$UsageClientName {
+	public static final field Companion Lcom/mountaya/admin/generated/AdminSchema$UsageClientName$Companion;
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/mountaya/admin/generated/AdminSchema$UsageClientName;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final synthetic class com/mountaya/admin/generated/AdminSchema$UsageClientName$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/mountaya/admin/generated/AdminSchema$UsageClientName$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize-PpuNSzo (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize-KlMKXsw (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+}
+
+public final class com/mountaya/admin/generated/AdminSchema$UsageClientName$Companion {
+	public final fun getSdkDart-ygzj0vQ ()Ljava/lang/String;
+	public final fun getSdkKotlin-ygzj0vQ ()Ljava/lang/String;
+	public final fun getSdkSwift-ygzj0vQ ()Ljava/lang/String;
+	public final fun getSdkTypescript-ygzj0vQ ()Ljava/lang/String;
+	public final fun getUnknown-ygzj0vQ ()Ljava/lang/String;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class com/mountaya/admin/generated/AdminSchema$UsageDataPoint {
 	public static final field Companion Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint$Companion;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClient_name-ygzj0vQ ()Ljava/lang/String;
+	public final fun getClient_version ()Ljava/lang/String;
 	public final fun getDate ()Ljava/lang/String;
 	public final fun getMetric-PNSy9oI ()Ljava/lang/String;
 	public final fun getResource_type-G7kyW5E ()Ljava/lang/String;
@@ -3298,8 +3375,8 @@ public final class com/mountaya/admin/generated/AdminSchema$UsageDataPoint$Build
 }
 
 public final class com/mountaya/admin/generated/AdminSchema$UsageDataPoint$Companion {
-	public final fun invoke-aj2BK48 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint;
-	public static synthetic fun invoke-aj2BK48$default (Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint;
+	public final fun invoke-VjvsWsg (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint;
+	public static synthetic fun invoke-VjvsWsg$default (Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$UsageDataPoint;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -3452,6 +3529,8 @@ public final class com/mountaya/admin/generated/AdminSchema$UsageStatusClass$Com
 public final class com/mountaya/admin/generated/AdminSchema$UsageTilePoint {
 	public static final field Companion Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint$Companion;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClient_name-ygzj0vQ ()Ljava/lang/String;
+	public final fun getClient_version ()Ljava/lang/String;
 	public final fun getDate ()Ljava/lang/String;
 	public final fun getRequests ()J
 	public final fun getResource_type-1OhSkOE ()Ljava/lang/String;
@@ -3475,8 +3554,8 @@ public final class com/mountaya/admin/generated/AdminSchema$UsageTilePoint$Build
 }
 
 public final class com/mountaya/admin/generated/AdminSchema$UsageTilePoint$Companion {
-	public final fun invoke--u2jQVE (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint;
-	public static synthetic fun invoke--u2jQVE$default (Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint;
+	public final fun invoke-OLBPCAw (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint;
+	public static synthetic fun invoke-OLBPCAw$default (Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$UsageTilePoint;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

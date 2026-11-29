@@ -12,6 +12,13 @@ import kotlin.time.Instant
  * `14 mars 2026` in French and `١٤ مارس ٢٠٢٦` in Egyptian Arabic; its time of day in Auckland is
  * `13:00` in German and `오후 1:00` in Korean, and in Kathmandu `०५:४५` in Nepali.
  *
+ * A date in French, the language of every tag whose language is `fr` whatever its region, is set in
+ * French typography, which no platform's locale services apply: the first of a month written beside
+ * its month is the ordinal `1er`, `1er janv. 2027` and `vendredi 1er janvier 2027`, never where the day
+ * is written in two digits, `01/01/2027`, and it is the first in [timeZone]; and every space inside the
+ * date is a no-break space, U+00A0, so it never breaks across two lines, the space that joins a date and
+ * a time among them. Every other language reads exactly as its locale services write it, `Jan 1, 2027`.
+ *
  * The zone and the locale are arguments, never the platform's defaults, and the instant is placed at
  * the offset the zone keeps at that instant, so the date in New York is the 13th. The calendar is
  * always the Gregorian one, whatever calendar the locale keeps or its tag's `-u-ca-` extension names

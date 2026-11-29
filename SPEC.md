@@ -177,7 +177,7 @@ proves is compiled from this repository's Kotlin.
 
 ### What waits on the contract
 
-Nothing a consumer observes waits on `mountaya/schemas` at registry 19; `CONTRACT-GAPS.md` in
+Nothing a consumer observes waits on `mountaya/schemas` at registry 21; `CONTRACT-GAPS.md` in
 `sdk-swift` keeps the fixture and runner hygiene that changes no answer, every branch no fixture
 reaches with the case or the sentence that would close it, with this SDK's answer in each row. This
 SDK reads that file and keeps no copy of it, since a gap in the contract is a gap for every SDK and
@@ -1967,7 +1967,9 @@ no part of the published API and may change in any release; the changelog names 
 `ElementsScope.withStrings`, Geo's half of a composable's own `strings`, which `mountaya-elements`
 layers over the scope in force (§8); Geo's `MeasureProbe`, which the replay's budget test in
 `mountaya-navigation` counts a walk's measurements through, as Geo's own tests count theirs (below):
-a test reads it, and no module's main code does; and the seam the admin unit, `mountaya-admin`,
+a test reads it, and no module's main code does; Geo's `localeMomentText`, on android, which the time
+slider of `mountaya-elements` writes its readout's moment with, so the moment is written by Geo's one
+date home (§8); and the seam the admin unit, `mountaya-admin`,
 reaches the core's transport through, which the contract leaves each SDK to draw and names no part of
 the published API (`sdk/SPEC.md`, "The three layers, in every language"). That seam is
 `Mountaya.sender`, the client's transport as the `OperationSender` every printed method hands its call
@@ -1981,6 +1983,19 @@ which `WebhookSignatureException` extends, `decoderFailure`, which reads an unde
 answer's is read, and `SystemDefaults`, the clock a delivery is judged by where its receiver names
 none. A class it marks has each of its nested classes marked too, since a jvm dump lists a nested class
 on its own.
+
+**Every date a reader is shown is written by one home.** `checkDateHome` reads every main source set
+of every module and Trail's own, `examples/trail` and its session server, with the compiler's parser, so
+a comment or a string never matches, and fails on a date formatter of any platform named outside Geo's
+date home: `java.text`'s `DateFormat`, `SimpleDateFormat` and `DateFormatSymbols`, `java.time`'s
+`DateTimeFormatter` and `DateTimeFormatterBuilder`, android's `DateFormat` and `DateUtils`, ICU's
+`DateFormat`, `SimpleDateFormat`, `DateIntervalFormat` and `DateTimePatternGenerator`, and Foundation's
+`NSDateFormatter` and `NSDateIntervalFormatter`. The home is its files, by their module and their path
+on every target, each with the sentence that says why it names one: `seams/engines/LocaleDateText.kt`,
+the jvm's `PlatformDateFormat.kt` and android's `IcuDateFormat.kt`. A date written anywhere else compiles,
+reads right in English and writes `1 janv. 2027` to a French reader beside a surface that writes `1er
+janv. 2027`. A duration, a moment relative to now and a timestamp written for a machine name no formatter
+it reads.
 
 **Suppressions are counted.** A suppression, Kotlin's `@Suppress`, Android Lint's `@SuppressLint` or Java's
 `@SuppressWarnings`, appears only as an exemption `checkSuppressions` counts, keyed by its file and the annotation with
@@ -2280,7 +2295,25 @@ mean in Kotlin.
   copy per call, since neither a `java.text` formatter nor an ICU one is thread-safe and one
   thread's is never handed to another; past 64 the one that thread used least recently is dropped,
   so a locale in use is never built again. On iOS an `NSCache`, which Foundation makes safe to
-  share, evicts on its own. A number is grouped where the locale's CLDR minimum
+  share, evicts on its own. A date in French, the language of every tag whose language is `fr`
+  whatever its region, is then set in French typography, which no platform's locale services apply
+  (`geo.format.locale-services`): the first of a month written beside its month is the ordinal `1er`,
+  `1er janv. 2027` and `vendredi 1er janvier 2027`, never where the day is written in two digits,
+  `01/01/2027`, and it is the first in the zone the instant is placed in; and every space inside the
+  date is a no-break space, U+00A0, the space that joins a date and a time among them. It is set on
+  the pattern the platform's formatter resolved the locale's style to, `SimpleDateFormat.toPattern`
+  on the jvm and android and `NSDateFormatter.dateFormat` on iOS, by Geo's one common rule,
+  `frenchDatePattern`, which reads it as ICU does: its literal text's spaces, plain, thin or narrow,
+  become no-break spaces, and its day written `d` becomes the quoted `'1er'` where the pattern writes
+  a month and the instant falls on the first, so every field is still written by the locale
+  services and nothing is assembled. Each cached writer holds the typeset formatter and, where the
+  first reads otherwise, its twin for that day, both built with it, and picks one by the day of the
+  month the zone's offset at that instant places it on (`dayOfMonthAt`), so a write builds no
+  formatter. Every other language reads exactly as its locale services write it. Every date Geo and
+  the elements write for a reader is written through this one home, the time slider's moment among
+  them: on android `localeMomentText`, the readout's weekday, day, month, hour and minute from ICU's
+  pattern generator, is a shape of the same cache, typeset alike, and `checkDateHome` (§7) refuses a
+  date formatter named anywhere else. A number is grouped where the locale's CLDR minimum
   grouping digits say, by Geo's own rule on every target (`isGroupedAt`, over CLDR 48's table as
   ICU 78 carries it, `minimumGroupingDigitsOf`), since `java.text` holds no such digits: Spanish,
   Italian, Polish and a dozen more group no number under 10,000, `1234` and `12.345` in Spanish,

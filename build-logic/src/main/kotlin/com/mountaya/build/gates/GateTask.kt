@@ -170,6 +170,10 @@ abstract class GateWork : WorkAction<GateParameters> {
                     DeterminismGate.run(trees)
                 }
 
+                DateHomeGate.NAME -> {
+                    DateHomeGate.run(trees)
+                }
+
                 HotPathBudgetGate.NAME -> {
                     val listed = parameters.hotPaths.get().map(HotPath::decode)
                     HotPathBudgetGate.run(

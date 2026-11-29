@@ -6,7 +6,7 @@ and the five modules a consumer depends on, `com.mountaya:mountaya-client`, `com
 `com.mountaya:mountaya-geo`, `com.mountaya:mountaya-elements` and `com.mountaya:mountaya-navigation`,
 declared with their coordinates and their licence, and released together to Maven Central by
 `mise run release`, whose first release is 0.1.0. It is written against
-`schemas` at contract v0.9.0. `mountaya-client`
+`schemas` at contract v0.10.0. `mountaya-client`
 is `Mountaya` over published seams: the exchange every attempt leaves through, `SystemExchange` by
 default (Ktor's client over OkHttp on the jvm and android, over URLSession on iOS), the wall clock
 and the random source, with every transport capability but the browser's secret key, which is
@@ -354,7 +354,7 @@ here, or under a name no module declares, fails it again, and that list is then 
 with every conformance case of every runner passing on every target and every `studio.*` entry and
 `transport.browser.secret-key` reported `scoped`, is what "green" means, and `mise run
 test:device`, on an emulator, is the half the gate cannot run. At the contract's registry version
-19, with its 262 capabilities, this SDK passes 226 on every target and scopes 36, the 35 `studio.*`
+21, with its 263 capabilities, this SDK passes 227 on every target and scopes 36, the 35 `studio.*`
 entries and `transport.browser.secret-key`, as `sdk-swift` and `sdk-dart` do. No failure is expected. Do not
 silence the gate, and do not add a runner that proves nothing.
 

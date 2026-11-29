@@ -9,12 +9,14 @@ import com.mountaya.build.contract.WriteConformanceReport
 import com.mountaya.build.contract.configure
 import com.mountaya.build.device.DeviceTestResults
 import com.mountaya.build.gates.BoundaryGate
+import com.mountaya.build.gates.DateHomeGate
 import com.mountaya.build.gates.DeterminismGate
 import com.mountaya.build.gates.DocumentationGate
 import com.mountaya.build.gates.FileStructureGate
 import com.mountaya.build.gates.GateTask
 import com.mountaya.build.gates.HotPathBudgetGate
 import com.mountaya.build.gates.NamingGate
+import com.mountaya.build.gates.SourceTree
 import com.mountaya.build.gates.SuppressionGate
 import com.mountaya.build.generator.ClientPrinter
 import com.mountaya.build.generator.ModelDigest
@@ -99,6 +101,22 @@ val checkBoundaries = gate(BoundaryGate.NAME, "The boundary table of SPEC sectio
 val checkSuppressions =
     gate(SuppressionGate.NAME, "Every suppression, counted against its exemption.", mountaya.suppressions)
 val checkDeterminism = gate(DeterminismGate.NAME, "No read of the environment outside seams/.")
+
+// Every date a reader is shown, Trail's included, written by Geo's one date home, which sets a French date in French
+// typography (SPEC.md section 8): Trail is a build of its own, so its main sources are handed to the gate here, beside
+// the trees every module hands it.
+val trailSources =
+    listOf("trail" to "examples/trail/src/main/kotlin", "trail-session" to "examples/trail/session/src/main/kotlin")
+val checkDateHome =
+    gate(DateHomeGate.NAME, "Every date a reader is shown is written by Geo's one date home.").apply {
+        configure {
+            for ((module, directory) in trailSources) {
+                val root = layout.projectDirectory.dir(directory)
+                trees.add(SourceTree(module, "main", false, root.asFile).encode())
+                sources.from(fileTree(root) { include("**/*.kt") })
+            }
+        }
+    }
 
 // The hot paths the contract lists for this SDK, each held to a live budget test in a test source set, device ones
 // included (SPEC.md section 7): the list is read from the contract checkout, whose absence leaves each budget test
@@ -438,6 +456,7 @@ val sourceGates =
         checkBoundaries,
         checkSuppressions,
         checkDeterminism,
+        checkDateHome,
         checkHotPathBudgets,
         checkTrail,
         tasks.named("ktlintCheck"),

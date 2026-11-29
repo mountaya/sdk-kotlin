@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 //
 // Printed by `./gradlew generateClient` from sdk/model.json of mountaya/schemas, contract
-// v0.9.0, model digest f9ded6dd4ca71cb8f89c6974c42adec77509ee9a19e5afd01c31b6ea9dcc33ea.
+// v0.10.0, model digest d6360371707850f03fb8482e01b3f361117a4e4785406d48a35a5c39cc6ce1eb.
 // Every name below is the contract's, verbatim, but an enum member's, printed as its words
 // (SPEC.md section 3). A shape that is wrong here is a defect in the contract's description,
 // and the next print overwrites any edit.
@@ -310,9 +310,9 @@ public class Admin internal constructor(
          *   it comes first. One that does not answers 404.
          * - For a self-serve organization, the history is empty until its first
          *   card opens its Data API subscription. From then it grows by one invoice
-         *   for each billing period the subscription is in force, a period running
-         *   from the day of the month it opened to the same day of the next, each
-         *   billing the Data API requests of the period that has just closed, and by
+         *   for each billing period the subscription is in force, the calendar month
+         *   in UTC, each dated the 1st and billing the Data API requests of the month
+         *   that has just closed, and by
          *   the closing invoice of a subscription that ends. It never shrinks.
          * - For an organization billed by its agreement with Mountaya, or awaiting
          *   one, the history holds the invoices issued to it and never a draft, so
@@ -763,7 +763,7 @@ public class Admin internal constructor(
          *   then the organization holds `data`, which a key carrying `data` or `mcp`
          *   needs. It is metered: nothing is charged as it opens, and the requests the
          *   organization made are invoiced with tax at the end of each billing
-         *   period, a month counted from the day it opened.
+         *   period, the calendar month in UTC.
          *   The promotion code recorded by `postOrganizationBillingProvision` is
          *   applied to the organization's first subscription and to no later one.
          *   Where a subscription has not ended, none is opened, and its outstanding
@@ -812,8 +812,9 @@ public class Admin internal constructor(
          *   an invoice whose payment is still processing. What that organization
          *   owes is settled on it, and this is called again once it is.
          * - The subscription is opened on the card being saved. Nothing is charged
-         *   as it opens, unless the organization already owes an amount outside any
-         *   subscription, which its first invoice collects on that card at once.
+         *   as it opens: an amount the organization already owes outside any
+         *   subscription waits for the subscription's first monthly invoice, which
+         *   that card pays.
          *   When the card is refused as the subscription opens, the answer is a 400
          *   naming `setup_intent_id`: nothing is opened, and the card is saved but is
          *   not made the default. Another card opens the subscription.
@@ -2500,8 +2501,9 @@ public class Admin internal constructor(
          * Retrieve an organization's data usage.
          *
          * Returns data usage a day at a time, one figure per operation per surface
-         * per metric per status class. A combination with usage anywhere in the
-         * range carries a figure for every day of it, `0` on the days it had none.
+         * per SDK and version per metric per status class. A combination carries a
+         * figure only on the days it recorded usage: a day it recorded none has no
+         * figure, and no figure is `0`.
          * `requests` is recorded for every call that gets past the credential
          * check; the other metrics count the work one kind of call did, so each
          * appears only beside the operation that can emit it. A refused request
@@ -2558,6 +2560,22 @@ public class Admin internal constructor(
          *   the invoice. The two studio surfaces are reported so the organization
          *   can see them, and are never counted. `surface` keeps one of them;
          *   omitted, all four are reported.
+         * - Each figure names the SDK its requests named in `X-Mountaya-Client`,
+         *   `client_name`, and that SDK's version, `client_version`, as the
+         *   requests sent them. Neither changes what counts: whether a request is
+         *   counted, limited or invoiced never depends on the SDK it names. Each
+         *   series of figures, one operation, surface, metric and status class, ranks
+         *   its own versions: of each SDK, the ten highest that series recorded in
+         *   the window, among the requests of `used_publishable_key` when it is
+         *   given, are reported as themselves, and every lower one is summed under
+         *   `older`. A series therefore carries at most twelve figures of an SDK a
+         *   day, its ten highest versions, `older` and `null`, whatever versions
+         *   callers name. `resource_type`, `metric` and `surface` keep or leave out
+         *   whole series and never change which version a figure names, and the
+         *   figures of any set of series, added together, name each of the set's ten
+         *   highest versions as itself, whole, so a reader can sum the rest under
+         *   `older` again. A version not in the form `MAJOR.MINOR.PATCH` is `null`,
+         *   and so is the version of `unknown`, a request that named no SDK.
          * - The figures are a series over the window, not a listing of resources, so
          *   they are not paged: every figure of the window comes back at once.
          *
@@ -2610,7 +2628,7 @@ public class Admin internal constructor(
          * Retrieve an organization's Tile API usage.
          *
          * Returns Tile API usage a day at a time, one figure per kind of resource per
-         * surface per status class. The split is deliberate: a day on which a resource
+         * surface per SDK and version per status class. The split is deliberate: a day on which a resource
          * was served from both the embed and the API, or both succeeded and failed,
          * yields one figure per combination rather than one total, so a reader can add
          * them for a headline number, take the `2xx` ones of the `api` and
@@ -2622,9 +2640,9 @@ public class Admin internal constructor(
          * waited. A caller that leaves once its tile has begun does not change how
          * it is counted. A request the server could not finish checking once it
          * knew the organization, its own or the one a share link belongs to, is
-         * answered `500` and counted as a `5xx`. A combination with usage anywhere
-         * in the range carries a figure for every day of it, `0` on the days it had
-         * none.
+         * answered `500` and counted as a `5xx`. A combination carries a figure only
+         * on the days it recorded usage: a day it recorded none has no figure, and no
+         * figure is `0`.
          * - A session token minted for `api` without `user_id` is what authorizes this
          *   read, and no member role is checked on top of it; one minted for
          *   `studio-embedded` without `user_id` is the `401` a key alone gets. One
@@ -2652,6 +2670,22 @@ public class Admin internal constructor(
          *   one of the organization's share links. A `terrain` figure, the base map
          *   served through the Tile API, is recorded on whichever surface asked for
          *   it and never counted, on any surface.
+         * - Each figure names the SDK its requests named in `X-Mountaya-Client`,
+         *   `client_name`, and that SDK's version, `client_version`, as the
+         *   requests sent them. Neither changes what counts: whether a tile is
+         *   counted or limited never depends on the SDK it names. Each series of
+         *   figures, one kind of resource, surface and status class, ranks its own
+         *   versions: of each SDK, the ten highest that series recorded in the
+         *   window, among the requests of `used_publishable_key` and of `resource_id`
+         *   when they are given, are reported as themselves, and every lower one is
+         *   summed under `older`. A series therefore carries at most twelve figures
+         *   of an SDK a day, its ten highest versions, `older` and `null`, whatever
+         *   versions callers name. `resource_type` keeps or leaves out whole series
+         *   and never changes which version a figure names, and the figures of any
+         *   set of series, added together, name each of the set's ten highest
+         *   versions as itself, whole, so a reader can sum the rest under `older`
+         *   again. A version not in the form `MAJOR.MINOR.PATCH` is `null`, and so is
+         *   the version of `unknown`, a request that named no SDK.
          * - The figures are a series over the window, not a listing of resources, so
          *   they are not paged: every figure of the window comes back at once.
          *

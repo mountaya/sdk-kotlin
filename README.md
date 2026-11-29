@@ -3,7 +3,7 @@
 The documentation is at [docs.mountaya.com/en/sdks/kotlin](https://docs.mountaya.com/en/sdks/kotlin/): installing the
 modules, the quickstarts for a Compose app and a JVM server, the map, navigation, and every public name by capability.
 
-Mountaya's Kotlin SDK, written against contract v0.9.0 of [`mountaya/schemas`](https://github.com/mountaya/schemas). It declares five modules. Four are Kotlin Multiplatform, for the jvm, Android and iOS
+Mountaya's Kotlin SDK, written against contract v0.10.0 of [`mountaya/schemas`](https://github.com/mountaya/schemas). It declares five modules. Four are Kotlin Multiplatform, for the jvm, Android and iOS
 (`iosArm64` and `iosSimulatorArm64`):
 
 - `mountaya-client`, the client for the Map Studio API, the Tile API and the GraphQL Data API,
@@ -151,7 +151,7 @@ println(staging.baseUrls)
 staging.close()
 ```
 
-`SCHEMA_VERSION` is the contract tag a build speaks, `v0.9.0` for this one: every type and method
+`SCHEMA_VERSION` is the contract tag a build speaks, `v0.10.0` for this one: every type and method
 was printed from it, and it moves only when the client is printed again from a later tag, apart from
 the modules' own version, which `X-Mountaya-Client` names. `MODEL_DIGEST` names the exact files it was
 printed from, the contract's model and the elements' tables, as the contract's `modelDigest`, which

@@ -47,8 +47,12 @@ abstract class GenerateClientVersion : DefaultTask() {
         /** The file the constant is printed in. */
         const val FILE = "ClientVersion.kt"
 
-        /** A version a header carries and Maven publishes under: letters, digits, dots, plus and minus signs. */
-        private val VERSION = Regex("""^[0-9A-Za-z][0-9A-Za-z.+-]*$""")
+        /**
+         * The form the API reads a version in (`transport.client-header`): `MAJOR.MINOR.PATCH`, each part one to nine
+         * ASCII digits with no leading zero but a lone `0`. A version in any other form, a prerelease's or a build's
+         * suffix among them, would read as this SDK with no version, so the build refuses it.
+         */
+        private val VERSION = Regex("""^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$""")
 
         /** Returns the source of [FILE]: [version] as the `internal` constant `CLIENT_VERSION` of [packageName]. */
         fun source(
@@ -56,7 +60,8 @@ abstract class GenerateClientVersion : DefaultTask() {
             version: String,
         ): String {
             require(VERSION.matches(version)) {
-                "The version catalog's `mountaya` is \"$version\", which no header carries as a version."
+                "The version catalog's `mountaya` is \"$version\", which is no MAJOR.MINOR.PATCH, each part one to " +
+                    "nine digits with no leading zero: the API reads a version only in that form."
             }
             return buildString {
                 append("// GENERATED FILE. DO NOT EDIT.\n")

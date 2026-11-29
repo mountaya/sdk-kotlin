@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 //
 // Printed by `./gradlew generateClient` from sdk/model.json of mountaya/schemas, contract
-// v0.9.0, model digest f9ded6dd4ca71cb8f89c6974c42adec77509ee9a19e5afd01c31b6ea9dcc33ea.
+// v0.10.0, model digest d6360371707850f03fb8482e01b3f361117a4e4785406d48a35a5c39cc6ce1eb.
 // Every name below is the contract's, verbatim, but an enum member's, printed as its words
 // (SPEC.md section 3). A shape that is wrong here is a defect in the contract's description,
 // and the next print overwrites any edit.

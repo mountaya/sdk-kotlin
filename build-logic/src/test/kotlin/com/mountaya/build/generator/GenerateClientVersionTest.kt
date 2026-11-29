@@ -25,21 +25,41 @@ class GenerateClientVersionTest {
         )
     }
 
+    /** Every version in the form the API reads is printed as the catalog writes it. */
     @Test
-    fun aPrereleaseIsPrintedAsTheCatalogWritesIt() {
-        val printed = GenerateClientVersion.source("com.example", "1.2.0-rc.1+build.7")
+    fun aVersionInTheFormTheApiReadsIsPrintedAsTheCatalogWritesIt() {
+        for (version in listOf("0.0.0", "0.2.0", "1.10.0", "999999999.999999999.999999999")) {
+            val printed = GenerateClientVersion.source("com.example", version)
 
-        assertTrue(printed.endsWith("internal const val CLIENT_VERSION: String = \"1.2.0-rc.1+build.7\"\n"), printed)
+            assertTrue(printed.endsWith("internal const val CLIENT_VERSION: String = \"$version\"\n"), printed)
+        }
     }
 
-    /** The version rides every request in a header, so one no header carries is refused at the build. */
+    /**
+     * The version rides every request in a header the API reads only as `MAJOR.MINOR.PATCH`, each part one to nine
+     * digits with no leading zero, so any other, a prerelease's or a build's suffix among them, is refused at the build.
+     */
     @Test
-    fun aVersionNoHeaderCarriesIsRefused() {
-        for (version in listOf("", " 0.1.0", "0.1.0\n", "0.1 0", "\"0.1.0\"", "0.1.0/2")) {
+    fun aVersionTheApiDoesNotReadIsRefused() {
+        for (version in listOf(
+            "0.2.0-SNAPSHOT",
+            "1.2.0-rc.1",
+            "1.2.0+build.7",
+            "v0.2.0",
+            "01.2.0",
+            "1.02.0",
+            "1.2",
+            "1.2.0.0",
+            "1000000000.0.0",
+            "1.2.0\n",
+            "",
+            " 0.1.0",
+            "\"0.1.0\"",
+        )) {
             val error =
                 assertFailsWith<IllegalArgumentException> { GenerateClientVersion.source("com.example", version) }
 
-            assertTrue(error.message.orEmpty().contains("no header carries"), version)
+            assertTrue(error.message.orEmpty().contains("no MAJOR.MINOR.PATCH"), version)
         }
     }
 }

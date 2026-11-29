@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 //
 // Printed by `./gradlew generateClient` from sdk/model.json of mountaya/schemas, contract
-// v0.9.0, model digest f9ded6dd4ca71cb8f89c6974c42adec77509ee9a19e5afd01c31b6ea9dcc33ea.
+// v0.10.0, model digest d6360371707850f03fb8482e01b3f361117a4e4785406d48a35a5c39cc6ce1eb.
 // Every name below is the contract's, verbatim, but an enum member's, printed as its words
 // (SPEC.md section 3). A shape that is wrong here is a defect in the contract's description,
 // and the next print overwrites any edit.
@@ -1430,7 +1430,7 @@ public object AdminSchema {
 
         /** The values the contract names. */
         public companion object {
-            /** Billed per request, metered and invoiced in arrears at the end of each billing period, which runs from the day of the month the subscription opened to the same day of the next month rather than over a calendar month. The Data API is counted this way. */
+            /** Billed per request, metered and invoiced in arrears at the end of each billing period, the calendar month in UTC from the 1st to its last day. The Data API is counted this way. */
             public val PerRequest: BillingUnitKind = BillingUnitKind("per-request")
         }
     }
@@ -3142,8 +3142,8 @@ public object AdminSchema {
      * subscription is opened by the first card the organization saves, unless the
      * customer, or that card, still owes an invoice, which is the `402` and opens
      * nothing, and is
-     * invoiced at the end of each billing period, a month counted from the day it
-     * opened, for the requests made in it, so there is
+     * invoiced at the end of each billing period, the calendar month in UTC, for
+     * the requests made in it, so there is
      * no interval to choose and the one thing a caller decides here is the
      * promotion code.
      */
@@ -4275,6 +4275,24 @@ public object AdminSchema {
          */
         public val paused: kotlin.Boolean,
         /**
+         * When the subscription ended, null while it has not. One that ran to the
+         * end of its period ended at `current_period_end_at`; one ended inside it,
+         * as at the end of dunning, ended earlier, while `current_period_end_at`
+         * keeps the end of the month its period would have run to. The last day
+         * it bills is the UTC day of the instant before it.
+         */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+        public val ended_at: kotlin.time.Instant? = null,
+        /**
+         * Why the subscription ended, null while it has not, or when the payment
+         * provider recorded no reason. An organization whose
+         * subscription ended `payment-failed` still owes its unpaid invoices, the
+         * final one included, and its first card or a reopen pays them before the
+         * Data API opens again: `getOrganizationBillingInvoices` lists them.
+         */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+        public val end_reason: AdminSchema.SubscriptionEndReason? = null,
+        /**
          * The discount on this subscription: on the Data API subscription, the one
          * the promotion code given to `postOrganizationBillingProvision` put on it
          * when the organization's first card opened it. Absent when it carries none.
@@ -4290,6 +4308,8 @@ public object AdminSchema {
                 other.current_period_end_at == this.current_period_end_at &&
                 other.cancel_at_period_end == this.cancel_at_period_end &&
                 other.paused == this.paused &&
+                other.ended_at == this.ended_at &&
+                other.end_reason == this.end_reason &&
                 other.discount == this.discount
 
         override fun hashCode(): kotlin.Int {
@@ -4301,6 +4321,8 @@ public object AdminSchema {
             hash = 31 * hash + this.current_period_end_at.hashCode()
             hash = 31 * hash + this.cancel_at_period_end.hashCode()
             hash = 31 * hash + this.paused.hashCode()
+            hash = 31 * hash + (this.ended_at?.hashCode() ?: 0)
+            hash = 31 * hash + (this.end_reason?.hashCode() ?: 0)
             hash = 31 * hash + (this.discount?.hashCode() ?: 0)
             return hash
         }
@@ -4314,12 +4336,14 @@ public object AdminSchema {
                 ", current_period_end_at=" + this.current_period_end_at +
                 ", cancel_at_period_end=" + this.cancel_at_period_end +
                 ", paused=" + this.paused +
+                ", ended_at=" + this.ended_at +
+                ", end_reason=" + this.end_reason +
                 ", discount=" + this.discount +
                 ")"
 
         /** Builder sets the optional properties of a [AdminSchema.OrganizationSubscription], each by assigning it. */
         public class Builder internal constructor() {
-            internal var slot7: AdminSchema.SubscriptionDiscount? = null
+            internal var slot9: AdminSchema.SubscriptionDiscount? = null
 
             /**
              * The discount on this subscription: on the Data API subscription, the one
@@ -4330,7 +4354,7 @@ public object AdminSchema {
                 @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
                 get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
                 set(value) {
-                    slot7 = value
+                    slot9 = value
                 }
         }
 
@@ -4345,6 +4369,8 @@ public object AdminSchema {
                 current_period_end_at: kotlin.time.Instant,
                 cancel_at_period_end: kotlin.Boolean,
                 paused: kotlin.Boolean,
+                ended_at: kotlin.time.Instant?,
+                end_reason: AdminSchema.SubscriptionEndReason?,
                 optional: AdminSchema.OrganizationSubscription.Builder.() -> kotlin.Unit = {},
             ): AdminSchema.OrganizationSubscription {
                 val given = AdminSchema.OrganizationSubscription.Builder().apply(optional)
@@ -4356,7 +4382,9 @@ public object AdminSchema {
                     current_period_end_at = current_period_end_at,
                     cancel_at_period_end = cancel_at_period_end,
                     paused = paused,
-                    discount = given.slot7,
+                    ended_at = ended_at,
+                    end_reason = end_reason,
+                    discount = given.slot9,
                 )
             }
         }
@@ -4558,8 +4586,8 @@ public object AdminSchema {
         /**
          * The metered Data API subscription. It carries the Data API line, which
          * bills the requests the organization makes, the MCP server's included,
-         * at the end of each billing period, a month counted from the day the
-         * subscription opened. A line's price says
+         * at the end of each billing period, the calendar month in UTC, from the
+         * 1st to its last day. A line's price says
          * nothing a client should read a product from: `organization_capabilities`
          * on `getMyOrganizations` says which products the organization holds. An
          * organization that has never held one, as before its first card opens
@@ -4610,8 +4638,8 @@ public object AdminSchema {
             /**
              * The metered Data API subscription. It carries the Data API line, which
              * bills the requests the organization makes, the MCP server's included,
-             * at the end of each billing period, a month counted from the day the
-             * subscription opened. A line's price says
+             * at the end of each billing period, the calendar month in UTC, from the
+             * 1st to its last day. A line's price says
              * nothing a client should read a product from: `organization_capabilities`
              * on `getMyOrganizations` says which products the organization holds. An
              * organization that has never held one, as before its first card opens
@@ -5374,6 +5402,22 @@ public object AdminSchema {
          * to widen.
          */
         public val duration: kotlin.String? = null,
+        /**
+         * How many months a `repeating` code repeats for, as the payment provider
+         * counts them from the moment the subscription opens. Present only when
+         * `valid` is true and `duration` is `repeating`. `covers_through` says
+         * which calendar months that covers.
+         */
+        public val duration_in_months: kotlin.Long? = null,
+        /**
+         * For a `repeating` code, the last day of usage, in UTC, it would cover if
+         * the subscription it discounts opened now, as
+         * `SubscriptionDiscount.covers_through` counts it: the part of the month
+         * the subscription opens in and the full calendar months after it, so a
+         * client can say what the code covers before the card is added. Present
+         * only when `valid` is true and `duration` is `repeating`.
+         */
+        public val covers_through: kotlin.String? = null,
     ) {
         override fun equals(other: kotlin.Any?): kotlin.Boolean =
             other is AdminSchema.PromotionCodePreview &&
@@ -5382,7 +5426,9 @@ public object AdminSchema {
                 other.percent_off == this.percent_off &&
                 other.amount_off == this.amount_off &&
                 other.currency == this.currency &&
-                other.duration == this.duration
+                other.duration == this.duration &&
+                other.duration_in_months == this.duration_in_months &&
+                other.covers_through == this.covers_through
 
         override fun hashCode(): kotlin.Int {
             var hash = 0
@@ -5392,6 +5438,8 @@ public object AdminSchema {
             hash = 31 * hash + (this.amount_off?.hashCode() ?: 0)
             hash = 31 * hash + (this.currency?.hashCode() ?: 0)
             hash = 31 * hash + (this.duration?.hashCode() ?: 0)
+            hash = 31 * hash + (this.duration_in_months?.hashCode() ?: 0)
+            hash = 31 * hash + (this.covers_through?.hashCode() ?: 0)
             return hash
         }
 
@@ -5403,6 +5451,8 @@ public object AdminSchema {
                 ", amount_off=" + this.amount_off +
                 ", currency=" + this.currency +
                 ", duration=" + this.duration +
+                ", duration_in_months=" + this.duration_in_months +
+                ", covers_through=" + this.covers_through +
                 ")"
 
         /** Builder sets the optional properties of a [AdminSchema.PromotionCodePreview], each by assigning it. */
@@ -5412,6 +5462,8 @@ public object AdminSchema {
             internal var slot3: kotlin.Long? = null
             internal var slot4: kotlin.String? = null
             internal var slot5: kotlin.String? = null
+            internal var slot6: kotlin.Long? = null
+            internal var slot7: kotlin.String? = null
 
             /**
              * How to name the discount to the payer. Present only when `valid` is
@@ -5475,6 +5527,34 @@ public object AdminSchema {
                 set(value) {
                     slot5 = value
                 }
+
+            /**
+             * How many months a `repeating` code repeats for, as the payment provider
+             * counts them from the moment the subscription opens. Present only when
+             * `valid` is true and `duration` is `repeating`. `covers_through` says
+             * which calendar months that covers.
+             */
+            public var duration_in_months: kotlin.Long
+                @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
+                get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
+                set(value) {
+                    slot6 = value
+                }
+
+            /**
+             * For a `repeating` code, the last day of usage, in UTC, it would cover if
+             * the subscription it discounts opened now, as
+             * `SubscriptionDiscount.covers_through` counts it: the part of the month
+             * the subscription opens in and the full calendar months after it, so a
+             * client can say what the code covers before the card is added. Present
+             * only when `valid` is true and `duration` is `repeating`.
+             */
+            public var covers_through: kotlin.String
+                @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
+                get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
+                set(value) {
+                    slot7 = value
+                }
         }
 
         /** Builds a [AdminSchema.PromotionCodePreview]. */
@@ -5492,6 +5572,8 @@ public object AdminSchema {
                     amount_off = given.slot3,
                     currency = given.slot4,
                     duration = given.slot5,
+                    duration_in_months = given.slot6,
+                    covers_through = given.slot7,
                 )
             }
         }
@@ -6449,7 +6531,10 @@ public object AdminSchema {
      * active discount on every visit and not only on the one where the code was
      * entered. It says how long the discount lasts and, when it stops, when, so a
      * client never presents a discount that is about to lapse as a lasting one.
-     * Absent from a subscription carrying no discount.
+     * A subscription carrying more than one discount answers the code given at
+     * signup when it carries one, else the first. Absent from a subscription
+     * carrying no discount, and from one whose `ends_at` has passed, since no later
+     * invoice carries it.
      */
     @kotlinx.serialization.Serializable
     public class SubscriptionDiscount private constructor(
@@ -6464,13 +6549,32 @@ public object AdminSchema {
          */
         public val duration: kotlin.String,
         /**
-         * When the discount stops applying, for a `repeating` discount: invoices
-         * issued after it carry no discount. Null for a `forever` discount, which
-         * never ends, and for a `once` discount, which applies to a single
-         * invoice and has no date of its own.
+         * When the discount stops applying, for a `repeating` discount: the start
+         * of the day after `covers_through`, at 00:00 UTC, when the invoice for its
+         * last month is issued; invoices issued after it carry no discount. Null
+         * for a `forever` discount, which never ends, and for a `once` discount,
+         * which applies to a single invoice and has no date of its own.
          */
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
         public val ends_at: kotlin.time.Instant? = null,
+        /**
+         * The last day of usage, in UTC, that the discount covers, for a
+         * `repeating` discount: the last day of the last calendar month it
+         * discounts, every invoice for a later month being charged in full. A
+         * discount repeating for two months or more covers the part of the month
+         * the subscription opened in and as many full calendar months as it
+         * repeats, less one, the month it opened in counting as the first of them
+         * when it opened on the 1st; one repeating for a single month covers the
+         * month the subscription opened in. So a code repeating for two months on a
+         * subscription opened on 15 November covers its usage through 31 December,
+         * and opened on 1 December, through 31 December too. A discount that did
+         * not start with the subscription, one added to it later, covers the months
+         * the payment provider discounts: through the day before the latest 1st, at
+         * 00:00 UTC, that comes strictly before the provider ends it. Null for a
+         * `once` or `forever` discount.
+         */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+        public val covers_through: kotlin.String? = null,
         /**
          * How to name the discount to the payer, never empty: the discount's own
          * name, else the promotion code it was applied with, else, for an unnamed
@@ -6498,6 +6602,7 @@ public object AdminSchema {
             other is AdminSchema.SubscriptionDiscount &&
                 other.duration == this.duration &&
                 other.ends_at == this.ends_at &&
+                other.covers_through == this.covers_through &&
                 other.label == this.label &&
                 other.percent_off == this.percent_off &&
                 other.amount_off == this.amount_off &&
@@ -6507,6 +6612,7 @@ public object AdminSchema {
             var hash = 0
             hash = 31 * hash + this.duration.hashCode()
             hash = 31 * hash + (this.ends_at?.hashCode() ?: 0)
+            hash = 31 * hash + (this.covers_through?.hashCode() ?: 0)
             hash = 31 * hash + this.label.hashCode()
             hash = 31 * hash + (this.percent_off?.hashCode() ?: 0)
             hash = 31 * hash + (this.amount_off?.hashCode() ?: 0)
@@ -6518,6 +6624,7 @@ public object AdminSchema {
             "SubscriptionDiscount(" +
                 "duration=" + this.duration +
                 ", ends_at=" + this.ends_at +
+                ", covers_through=" + this.covers_through +
                 ", label=" + this.label +
                 ", percent_off=" + this.percent_off +
                 ", amount_off=" + this.amount_off +
@@ -6526,9 +6633,9 @@ public object AdminSchema {
 
         /** Builder sets the optional properties of a [AdminSchema.SubscriptionDiscount], each by assigning it. */
         public class Builder internal constructor() {
-            internal var slot3: kotlin.Double? = null
-            internal var slot4: kotlin.Long? = null
-            internal var slot5: kotlin.String? = null
+            internal var slot4: kotlin.Double? = null
+            internal var slot5: kotlin.Long? = null
+            internal var slot6: kotlin.String? = null
 
             /**
              * The discount as a percentage, so 20 is twenty percent off. Present only
@@ -6538,7 +6645,7 @@ public object AdminSchema {
                 @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
                 get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
                 set(value) {
-                    slot3 = value
+                    slot4 = value
                 }
 
             /**
@@ -6549,7 +6656,7 @@ public object AdminSchema {
                 @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
                 get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
                 set(value) {
-                    slot4 = value
+                    slot5 = value
                 }
 
             /**
@@ -6560,7 +6667,7 @@ public object AdminSchema {
                 @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
                 get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
                 set(value) {
-                    slot5 = value
+                    slot6 = value
                 }
         }
 
@@ -6570,6 +6677,7 @@ public object AdminSchema {
             public operator fun invoke(
                 duration: kotlin.String,
                 ends_at: kotlin.time.Instant?,
+                covers_through: kotlin.String?,
                 label: kotlin.String,
                 optional: AdminSchema.SubscriptionDiscount.Builder.() -> kotlin.Unit = {},
             ): AdminSchema.SubscriptionDiscount {
@@ -6577,12 +6685,40 @@ public object AdminSchema {
                 return AdminSchema.SubscriptionDiscount(
                     duration = duration,
                     ends_at = ends_at,
+                    covers_through = covers_through,
                     label = label,
-                    percent_off = given.slot3,
-                    amount_off = given.slot4,
-                    currency = given.slot5,
+                    percent_off = given.slot4,
+                    amount_off = given.slot5,
+                    currency = given.slot6,
                 )
             }
+        }
+    }
+
+    /**
+     * Why a subscription ended, so a client can tell the payer what happened and
+     * what, if anything, is left to settle.
+     *
+     * It is open: a value the contract adds after this build decodes as itself, and the constants below are the values it names today.
+     */
+    @kotlinx.serialization.Serializable
+    @kotlin.jvm.JvmInline
+    public value class SubscriptionEndReason(
+        /** The value, exactly as the wire carries it. */
+        public val value: kotlin.String,
+    ) {
+        override fun toString(): kotlin.String = value
+
+        /** The values the contract names. */
+        public companion object {
+            /** Its end was asked for, by its owner, by the organization's agreement with Mountaya taking over its billing, or by Mountaya. */
+            public val Requested: SubscriptionEndReason = SubscriptionEndReason("requested")
+
+            /** Its payments still failed after every retry, so Mountaya ended it with a final invoice for the requests made since the last invoice. */
+            public val PaymentFailed: SubscriptionEndReason = SubscriptionEndReason("payment-failed")
+
+            /** A payment of it was disputed with the payer's bank. */
+            public val PaymentDisputed: SubscriptionEndReason = SubscriptionEndReason("payment-disputed")
         }
     }
 
@@ -6595,9 +6731,11 @@ public object AdminSchema {
      * answers `402` rather than failing silently. `active`, `trialing` and
      * `incomplete` keep what it grants in force, and so does `past-due` once the
      * subscription has paid an invoice. `past-due` is the window, at most 7 days,
-     * in which a failed renewal is retried before the subscription is canceled. A
-     * subscription that has never paid an invoice keeps nothing from its first
-     * failed payment. No operation in this contract opens a subscription that
+     * in which a failed renewal is retried. Once every retry has failed the
+     * subscription reads `unpaid`, and Mountaya ends it, `canceled` with
+     * `end_reason` `payment-failed`, raising a final invoice for the requests made
+     * since the last one. A subscription that has never paid an invoice keeps
+     * nothing from its first failed payment. No operation in this contract opens a subscription that
      * reads `trialing`, `incomplete` or `incomplete-expired`: the Data API
      * subscription is opened by the organization's first card and reads `active`
      * from that moment, or is not opened at all when that card is refused, or
@@ -6620,19 +6758,19 @@ public object AdminSchema {
 
         /** The values the contract names. */
         public companion object {
-            /** In force. The Data API subscription opens in this status. It is metered from the first whole day, in UTC, after it opens, so the day it opens is not billed, and each billing period, which runs from the day of the month it opened to the same day of the next, is invoiced at that period's end. */
+            /** In force. The Data API subscription opens in this status. Its usage is billed from the moment it opens, the requests of the day it opens included. Each billing period is the calendar month in UTC, the first one ending with the month it opens in, and is invoiced at the start of the next. */
             public val Active: SubscriptionStatus = SubscriptionStatus("active")
 
             /** On a trial, and in force for as long as it runs. No operation in this contract opens one, so it is read only on a subscription agreed separately. */
             public val Trialing: SubscriptionStatus = SubscriptionStatus("trialing")
 
-            /** A payment failed and the retry window, at most 7 days before cancellation, is still open. */
+            /** A payment failed and the retry window, at most 7 days, is still open. */
             public val PastDue: SubscriptionStatus = SubscriptionStatus("past-due")
 
-            /** Canceled. */
+            /** Ended. `end_reason` says why. */
             public val Canceled: SubscriptionStatus = SubscriptionStatus("canceled")
 
-            /** An invoice is still unpaid after every retry. */
+            /** An invoice is still unpaid after every retry. Mountaya then ends the subscription with a final invoice, so a client reads this status only briefly. */
             public val Unpaid: SubscriptionStatus = SubscriptionStatus("unpaid")
 
             /** The first payment has not succeeded. */
@@ -6707,17 +6845,55 @@ public object AdminSchema {
     }
 
     /**
-     * One day's data usage, for one operation, on one surface, on one metric, in
-     * one status class. A day on which an operation both succeeded and failed yields one
-     * point per class rather than one total, so availability is read from the same
-     * payload as the volume that counts, which is the `requests` figures of class
+     * The SDK a request named itself as, in its `X-Mountaya-Client` header
+     * (`mountaya-<language>/<version>`), which every official SDK sends on each
+     * request it makes. It is reported as the request sent it, and whether the
+     * request is counted, limited or invoiced never depends on it.
+     * A client that is not one of the SDKs may send any of these values, so a
+     * figure under one says what its requests claimed.
+     *
+     * It is open: a value the contract adds after this build decodes as itself, and the constants below are the values it names today.
+     */
+    @kotlinx.serialization.Serializable
+    @kotlin.jvm.JvmInline
+    public value class UsageClientName(
+        /** The value, exactly as the wire carries it. */
+        public val value: kotlin.String,
+    ) {
+        override fun toString(): kotlin.String = value
+
+        /** The values the contract names. */
+        public companion object {
+            /** Requests that named the TypeScript SDK, `mountaya-typescript/<version>`. */
+            public val SdkTypescript: UsageClientName = UsageClientName("sdk-typescript")
+
+            /** Requests that named the Swift SDK, `mountaya-swift/<version>`. */
+            public val SdkSwift: UsageClientName = UsageClientName("sdk-swift")
+
+            /** Requests that named the Kotlin SDK, `mountaya-kotlin/<version>`. */
+            public val SdkKotlin: UsageClientName = UsageClientName("sdk-kotlin")
+
+            /** Requests that named the Dart SDK, `mountaya-dart/<version>`. */
+            public val SdkDart: UsageClientName = UsageClientName("sdk-dart")
+
+            /** Requests that named no SDK: no `X-Mountaya-Client` header, one sent more than once or longer than 64 bytes, one naming none of the SDKs above, or a figure recorded before the API read the header. Its version is always `null`. */
+            public val Unknown: UsageClientName = UsageClientName("unknown")
+        }
+    }
+
+    /**
+     * One day's data usage, for one operation, on one surface, from one SDK at one
+     * version, on one metric, in one status class. A day on which an operation
+     * both succeeded and failed yields one point per class rather than one
+     * total, so availability is read from the same payload as the volume that
+     * counts, which is the `requests` figures of class
      * `2xx` alone, one per root field answered without an error, what a monthly
      * allowance counts and what a self-serve organization is invoiced for (the
      * per-minute limit counts HTTP requests instead): every other metric measures work inside a
      * request and is reported, not counted. A failed request records `requests`
      * alone: the other metrics count work that did not happen. Only the `api` and
-     * `mcp` surfaces count; `studio-online` and `studio-embedded` are reported and
-     * never counted.
+     * `mcp` surfaces count, whichever SDK they name; `studio-online` and
+     * `studio-embedded` are reported and never counted.
      */
     @kotlinx.serialization.Serializable
     public class UsageDataPoint private constructor(
@@ -6732,6 +6908,27 @@ public object AdminSchema {
          * did, which is reported and never counted.
          */
         public val surface: AdminSchema.UsageDataSurface,
+        /**
+         * The SDK the requests named themselves as, in their `X-Mountaya-Client`
+         * header. It is reported as they sent it and never decides what counts.
+         */
+        public val client_name: AdminSchema.UsageClientName,
+        /**
+         * The version of that SDK the requests named: one of the ten highest
+         * versions of it that carry a figure in the point's series over the
+         * requested window, a series being the points that differ from this one
+         * only by day, SDK, version and figure, or `older` for every lower version
+         * of it in that series, summed into one figure. `null` when the requests
+         * named no version in the form `MAJOR.MINOR.PATCH`, when they were refused
+         * before their operation ran (a `402`, a `403`, a `429`, or a `500` while
+         * their credential was checked), and always when `client_name` is
+         * `unknown`. A day records a bounded number of versions of an SDK for an
+         * organization: every one when its requests name at most 32 that UTC day,
+         * and past that a version named later in the day may be reported as
+         * `null`.
+         */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+        public val client_version: kotlin.String? = null,
         /** What this figure counts, which decides how to read `value`. */
         public val metric: AdminSchema.UsageMetric,
         /**
@@ -6747,6 +6944,8 @@ public object AdminSchema {
                 other.date == this.date &&
                 other.resource_type == this.resource_type &&
                 other.surface == this.surface &&
+                other.client_name == this.client_name &&
+                other.client_version == this.client_version &&
                 other.metric == this.metric &&
                 other.status_class == this.status_class &&
                 other.value == this.value
@@ -6756,6 +6955,8 @@ public object AdminSchema {
             hash = 31 * hash + this.date.hashCode()
             hash = 31 * hash + this.resource_type.hashCode()
             hash = 31 * hash + this.surface.hashCode()
+            hash = 31 * hash + this.client_name.hashCode()
+            hash = 31 * hash + (this.client_version?.hashCode() ?: 0)
             hash = 31 * hash + this.metric.hashCode()
             hash = 31 * hash + this.status_class.hashCode()
             hash = 31 * hash + this.value.hashCode()
@@ -6767,6 +6968,8 @@ public object AdminSchema {
                 "date=" + this.date +
                 ", resource_type=" + this.resource_type +
                 ", surface=" + this.surface +
+                ", client_name=" + this.client_name +
+                ", client_version=" + this.client_version +
                 ", metric=" + this.metric +
                 ", status_class=" + this.status_class +
                 ", value=" + this.value +
@@ -6783,6 +6986,8 @@ public object AdminSchema {
                 date: kotlin.String,
                 resource_type: AdminSchema.UsageDataResourceType,
                 surface: AdminSchema.UsageDataSurface,
+                client_name: AdminSchema.UsageClientName,
+                client_version: kotlin.String?,
                 metric: AdminSchema.UsageMetric,
                 status_class: AdminSchema.UsageStatusClass,
                 value: kotlin.Long,
@@ -6793,6 +6998,8 @@ public object AdminSchema {
                     date = date,
                     resource_type = resource_type,
                     surface = surface,
+                    client_name = client_name,
+                    client_version = client_version,
                     metric = metric,
                     status_class = status_class,
                     value = value,
@@ -7017,12 +7224,14 @@ public object AdminSchema {
     }
 
     /**
-     * One day's Tile API usage, for one kind of resource, from one surface, in one
-     * status class. A day on which a resource was served from both the embed and
-     * the API, or both succeeded and failed, yields one point per combination
-     * rather than one total: a client that wants the combined figure adds them,
-     * and a client that wants what the monthly allowance counts reads the `2xx`
-     * points of the `api` and `embedding` surfaces, the only ones counted.
+     * One day's Tile API usage, for one kind of resource, from one surface, from
+     * one SDK at one version, in one status class. A day on which a resource was
+     * served from both the embed and the API, or both succeeded and failed, yields
+     * one point per combination rather than one total: a client that wants the
+     * combined figure adds them, and a client that wants what the monthly
+     * allowance counts reads the `2xx` points of the `api` and `embedding`
+     * surfaces, the only ones counted, whichever SDK they name, `terrain` aside,
+     * which is never counted on any surface.
      */
     @kotlinx.serialization.Serializable
     public class UsageTilePoint private constructor(
@@ -7032,6 +7241,27 @@ public object AdminSchema {
         public val resource_type: AdminSchema.UsageTileResourceType,
         /** Where the requests came from. */
         public val surface: AdminSchema.UsageTileSurface,
+        /**
+         * The SDK the requests named themselves as, in their `X-Mountaya-Client`
+         * header. It is reported as they sent it and never decides what counts.
+         */
+        public val client_name: AdminSchema.UsageClientName,
+        /**
+         * The version of that SDK the requests named: one of the ten highest
+         * versions of it that carry a figure in the point's series over the
+         * requested window, a series being the points that differ from this one
+         * only by day, SDK, version and figure, or `older` for every lower version
+         * of it in that series, summed into one figure. `null` when the requests
+         * named no version in the form `MAJOR.MINOR.PATCH`, when they were refused
+         * before their operation ran (a `402`, a `403`, a `429`, or a `500` while
+         * their credential was checked), and always when `client_name` is
+         * `unknown`. A day records a bounded number of versions of an SDK for an
+         * organization: every one when its requests name at most 32 that UTC day,
+         * and past that a version named later in the day may be reported as
+         * `null`.
+         */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
+        public val client_version: kotlin.String? = null,
         /**
          * How the requests ended, so availability is read from the same payload as
          * the volume the monthly allowance counts.
@@ -7045,6 +7275,8 @@ public object AdminSchema {
                 other.date == this.date &&
                 other.resource_type == this.resource_type &&
                 other.surface == this.surface &&
+                other.client_name == this.client_name &&
+                other.client_version == this.client_version &&
                 other.status_class == this.status_class &&
                 other.requests == this.requests
 
@@ -7053,6 +7285,8 @@ public object AdminSchema {
             hash = 31 * hash + this.date.hashCode()
             hash = 31 * hash + this.resource_type.hashCode()
             hash = 31 * hash + this.surface.hashCode()
+            hash = 31 * hash + this.client_name.hashCode()
+            hash = 31 * hash + (this.client_version?.hashCode() ?: 0)
             hash = 31 * hash + this.status_class.hashCode()
             hash = 31 * hash + this.requests.hashCode()
             return hash
@@ -7063,6 +7297,8 @@ public object AdminSchema {
                 "date=" + this.date +
                 ", resource_type=" + this.resource_type +
                 ", surface=" + this.surface +
+                ", client_name=" + this.client_name +
+                ", client_version=" + this.client_version +
                 ", status_class=" + this.status_class +
                 ", requests=" + this.requests +
                 ")"
@@ -7078,6 +7314,8 @@ public object AdminSchema {
                 date: kotlin.String,
                 resource_type: AdminSchema.UsageTileResourceType,
                 surface: AdminSchema.UsageTileSurface,
+                client_name: AdminSchema.UsageClientName,
+                client_version: kotlin.String?,
                 status_class: AdminSchema.UsageStatusClass,
                 requests: kotlin.Long,
                 optional: AdminSchema.UsageTilePoint.Builder.() -> kotlin.Unit = {},
@@ -7087,6 +7325,8 @@ public object AdminSchema {
                     date = date,
                     resource_type = resource_type,
                     surface = surface,
+                    client_name = client_name,
+                    client_version = client_version,
                     status_class = status_class,
                     requests = requests,
                 )

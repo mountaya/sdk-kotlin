@@ -11,8 +11,32 @@ class FormatDateTimeTest {
     @Test
     fun aDateIsWrittenInTheLocaleAtTheLengthAskedAndAtLongWhereNoLengthIsNamed() {
         assertEquals("March 14, 2026", formatDateTime(piDay, "en-US", "UTC"))
-        assertEquals("14 mars 2026", formatDateTime(piDay, "fr_FR", "UTC", DateLength.Long))
+        assertEquals("14\u00A0mars\u00A02026", formatDateTime(piDay, "fr_FR", "UTC", DateLength.Long))
         assertEquals("3/14/26", formatDateTime(piDay, "en-US", "UTC", dateLength = DateLength.Short))
+    }
+
+    /**
+     * A French date is set in French typography, whatever the locale's region: the first of a month beside its month
+     * is `1er`, the first in the zone named, and every space a no-break space. English writes the first as `1`.
+     */
+    @Test
+    fun aFrenchDateIsSetInFrenchTypography() {
+        val first = Instant.parse("2027-01-01T00:00:00Z")
+        assertEquals("1er\u00A0janv.\u00A02027", formatDateTime(first, "fr-FR", "UTC", DateLength.Medium))
+        assertEquals(
+            "vendredi\u00A01er\u00A0janvier\u00A02027",
+            formatDateTime(first, "fr-FR", "UTC", DateLength.Full),
+        )
+        assertEquals("01/01/2027", formatDateTime(first, "fr-FR", "UTC", DateLength.Short))
+        assertEquals("1er\u00A0janvier\u00A02027", formatDateTime(first, "fr-CA", "UTC", DateLength.Long))
+        val lateNovember = Instant.parse("2026-11-30T23:30:00Z")
+        assertEquals(
+            "1er\u00A0déc.\u00A02026",
+            formatDateTime(lateNovember, "fr-FR", "Europe/Paris", DateLength.Medium),
+        )
+        assertEquals("30\u00A0nov.\u00A02026", formatDateTime(lateNovember, "fr-FR", "UTC", DateLength.Medium))
+        assertEquals("Jan 1, 2027", formatDateTime(first, "en-US", "UTC", DateLength.Medium))
+        assertEquals("1 January 2027", formatDateTime(first, "en-GB", "UTC", DateLength.Long))
     }
 
     /** Midnight in UTC is 13:00 in Auckland: German keeps a 24-hour clock, Korean a 12-hour one. */

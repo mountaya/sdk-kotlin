@@ -22,6 +22,17 @@ class MomentTextTest {
         assertTrue("sam" in french && "mars" in french && "09:26" in french, french)
     }
 
+    /** The moment is written through Geo's one date home, so French typography reaches the slider's readout too. */
+    @Test
+    fun aFrenchMomentIsSetInFrenchTypography() {
+        val first = momentText(Instant.parse("2027-01-01T09:26:00Z"), "fr-FR", TimeZone.getTimeZone("UTC"))
+        val fourteenth = momentText(instant, "fr-FR", TimeZone.getTimeZone("UTC"))
+
+        assertTrue("1er\u00A0janv." in first, first)
+        assertTrue(' ' !in first && ' ' !in fourteenth, "$first / $fourteenth")
+        assertTrue("1er" !in momentText(Instant.parse("2027-01-01T09:26:00Z"), "en-US", TimeZone.getTimeZone("UTC")))
+    }
+
     @Test
     fun aMomentIsWrittenInTheZoneNamed() {
         val utc = momentText(instant, "fr-FR", TimeZone.getTimeZone("UTC"))

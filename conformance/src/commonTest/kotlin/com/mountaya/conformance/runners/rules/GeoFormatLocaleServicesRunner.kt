@@ -10,8 +10,9 @@ import kotlin.time.Instant
 /**
  * `geo.format.locale-services`: a number, a date or a time of day written by the platform's locale
  * services for the case's `locale`, never assembled. A number takes the one option the fixture names,
- * `maximumFractionDigits`; a `dateTime` case is the fixture's `referenceDate`, the constant every such
- * case reads, in the fixture's `timeZone` or the one the case names, its date at the [DateLength] its
+ * `maximumFractionDigits`; a `dateTime` case is the instant its `instant` names, or the fixture's
+ * `referenceDate` where it names none, in the fixture's `timeZone` or the one the case names, set in
+ * French typography where the locale writes French, its date at the [DateLength] its
  * `dateLength` names, its time of day at the [TimeLength] its `timeLength` names, or both, and null
  * where the zone data holds no such zone. A case naming neither length, any other option and any other
  * length fail the case rather than being read past, so no case is read as the long date
@@ -74,7 +75,7 @@ object GeoFormatLocaleServicesRunner : ConformanceRunner {
                     }
                     val constants = case.root("constants")
                     formatDateTime(
-                        Instant.parse(constants.text("referenceDate")),
+                        Instant.parse(input.textOrNull("instant") ?: constants.text("referenceDate")),
                         locale,
                         input.textOrNull("timeZone") ?: constants.text("timeZone"),
                         dateLength,
