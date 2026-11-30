@@ -1,7 +1,7 @@
 // GENERATED FILE. DO NOT EDIT.
 //
 // Printed by `./gradlew generateClient` from sdk/model.json of mountaya/schemas, contract
-// v0.10.0, model digest d6360371707850f03fb8482e01b3f361117a4e4785406d48a35a5c39cc6ce1eb.
+// v0.10.0, model digest 744f3d240ba3e214356b9940d4f1f2adb529efc333273dbdb36819f1f469eb40.
 // Every name below is the contract's, verbatim, but an enum member's, printed as its words
 // (SPEC.md section 3). A shape that is wrong here is a defect in the contract's description,
 // and the next print overwrites any edit.
@@ -3215,8 +3215,8 @@ public object AdminSchema {
     }
 
     /**
-     * A new organization. The name is required. The website is optional and does
-     * one thing: its host seeds the embed domain allowlist, so a new
+     * A new organization. The name and the acceptance of the Terms of Service are
+     * required. The website is optional and does one thing: its host seeds the embed domain allowlist, so a new
      * organization's keys work from its own site from the start. Omit it and the
      * allowlist starts empty: no page but Mountaya's own can call the API with the
      * organization's keys from a browser, and no site but Mountaya's own can frame
@@ -3266,18 +3266,30 @@ public object AdminSchema {
          * Left out, the server applies its default: `false`.
          */
         public val agreement_requested: kotlin.Boolean? = null,
+        /**
+         * Whether the user the session token names accepts Mountaya's
+         * [Terms of Service](https://mountaya.com/terms) on behalf of the new
+         * organization, and confirms that it acts for business purposes. It must be
+         * `true`: `false` is a `400` at `terms_accepted`, and nothing is created.
+         * Mountaya keeps a dated record of the acceptance, with the version of the
+         * terms and the user who accepted them, so send `true` only once that user
+         * has accepted.
+         */
+        public val terms_accepted: kotlin.Boolean,
     ) {
         override fun equals(other: kotlin.Any?): kotlin.Boolean =
             other is AdminSchema.OrganizationCreateParams &&
                 other.name == this.name &&
                 other.website == this.website &&
-                other.agreement_requested == this.agreement_requested
+                other.agreement_requested == this.agreement_requested &&
+                other.terms_accepted == this.terms_accepted
 
         override fun hashCode(): kotlin.Int {
             var hash = 0
             hash = 31 * hash + this.name.hashCode()
             hash = 31 * hash + (this.website?.hashCode() ?: 0)
             hash = 31 * hash + (this.agreement_requested?.hashCode() ?: 0)
+            hash = 31 * hash + this.terms_accepted.hashCode()
             return hash
         }
 
@@ -3286,6 +3298,7 @@ public object AdminSchema {
                 "name=" + this.name +
                 ", website=" + this.website +
                 ", agreement_requested=" + this.agreement_requested +
+                ", terms_accepted=" + this.terms_accepted +
                 ")"
 
         /** Builder sets the optional properties of a [AdminSchema.OrganizationCreateParams], each by assigning it. */
@@ -3340,6 +3353,7 @@ public object AdminSchema {
             /** Returns a [AdminSchema.OrganizationCreateParams] of the required properties given here and the optional ones [optional] sets. */
             public operator fun invoke(
                 name: kotlin.String,
+                terms_accepted: kotlin.Boolean,
                 optional: AdminSchema.OrganizationCreateParams.Builder.() -> kotlin.Unit = {},
             ): AdminSchema.OrganizationCreateParams {
                 val given = AdminSchema.OrganizationCreateParams.Builder().apply(optional)
@@ -3347,6 +3361,7 @@ public object AdminSchema {
                     name = name,
                     website = given.slot1,
                     agreement_requested = given.slot2,
+                    terms_accepted = terms_accepted,
                 )
             }
         }
@@ -9651,7 +9666,7 @@ public object AdminSchema {
 
         /** The values the contract names. */
         public companion object {
-            /** A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya's web application. The person declining an invitation is named by no `actor.user_id`. */
+            /** A person, named by `actor.user_id`: the user a session token names, or a person signed in to Mountaya's web application, Mountaya's support included when it acts as that person, at their request. The person declining an invitation is named by no `actor.user_id`. */
             public val User: WebhookEventActorType = WebhookEventActorType("user")
 
             /** A request made under a publishable key with no user behind it, named by `actor.key_id`. */
@@ -12826,7 +12841,10 @@ public object AdminSchema {
                 slot5 = value
             }
 
-        /** Keep only the events this kind of actor made. */
+        /**
+         * Keep only the events this kind of actor made. `user` includes what
+         * Mountaya's support made as a person, at their request.
+         */
         public var actor_type: AdminSchema.WebhookEventActorType
             @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
             get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")
@@ -12834,7 +12852,10 @@ public object AdminSchema {
                 slot6 = value
             }
 
-        /** Keep only the events this person made. */
+        /**
+         * Keep only the events this person made, or Mountaya's support made as this
+         * person, at their request.
+         */
         public var actor_user_id: kotlin.String
             @kotlin.Deprecated("A builder is written, never read back.", level = kotlin.DeprecationLevel.HIDDEN)
             get() = throw kotlin.UnsupportedOperationException("A builder is written, never read back.")

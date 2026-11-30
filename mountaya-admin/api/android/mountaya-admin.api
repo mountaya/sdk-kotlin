@@ -1886,6 +1886,7 @@ public final class com/mountaya/admin/generated/AdminSchema$OrganizationCreatePa
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAgreement_requested ()Ljava/lang/Boolean;
 	public final fun getName ()Ljava/lang/String;
+	public final fun getTerms_accepted ()Z
 	public final fun getWebsite-20xtLQA ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -1909,8 +1910,8 @@ public final class com/mountaya/admin/generated/AdminSchema$OrganizationCreatePa
 }
 
 public final class com/mountaya/admin/generated/AdminSchema$OrganizationCreateParams$Companion {
-	public final fun invoke (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationCreateParams;
-	public static synthetic fun invoke$default (Lcom/mountaya/admin/generated/AdminSchema$OrganizationCreateParams$Companion;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationCreateParams;
+	public final fun invoke (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationCreateParams;
+	public static synthetic fun invoke$default (Lcom/mountaya/admin/generated/AdminSchema$OrganizationCreateParams$Companion;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/mountaya/admin/generated/AdminSchema$OrganizationCreateParams;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

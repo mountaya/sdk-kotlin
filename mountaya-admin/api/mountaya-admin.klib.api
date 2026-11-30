@@ -2902,6 +2902,8 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
             final fun <get-agreement_requested>(): kotlin/Boolean? // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.agreement_requested.<get-agreement_requested>|<get-agreement_requested>(){}[0]
         final val name // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.name|{}name[0]
             final fun <get-name>(): kotlin/String // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.name.<get-name>|<get-name>(){}[0]
+        final val terms_accepted // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.terms_accepted|{}terms_accepted[0]
+            final fun <get-terms_accepted>(): kotlin/Boolean // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.terms_accepted.<get-terms_accepted>|<get-terms_accepted>(){}[0]
         final val website // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.website|{}website[0]
             final fun <get-website>(): com.mountaya.client/Url? // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.website.<get-website>|<get-website>(){}[0]
 
@@ -2928,7 +2930,7 @@ final object com.mountaya.admin.generated/AdminSchema { // com.mountaya.admin.ge
         }
 
         final object Companion { // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.Companion|null[0]
-            final fun invoke(kotlin/String, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.Companion.invoke|invoke(kotlin.String;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.OrganizationCreateParams.Builder,kotlin.Unit>){}[0]
+            final fun invoke(kotlin/String, kotlin/Boolean, kotlin/Function1<com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.Builder, kotlin/Unit> = ...): com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.Companion.invoke|invoke(kotlin.String;kotlin.Boolean;kotlin.Function1<com.mountaya.admin.generated.AdminSchema.OrganizationCreateParams.Builder,kotlin.Unit>){}[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams> // com.mountaya.admin.generated/AdminSchema.OrganizationCreateParams.Companion.serializer|serializer(){}[0]
         }
     }
