@@ -2,7 +2,7 @@
 //
 // Printed by `./gradlew :mountaya-geo:generateElements` from sdk/elements/glyphs.json of
 // mountaya/schemas, contract v0.10.0, model digest
-// 744f3d240ba3e214356b9940d4f1f2adb529efc333273dbdb36819f1f469eb40.
+// 4a5cea2609a33c4733e809e1cef3bc6ad90461551fbd4841d58989109c2890c2.
 // A value that is wrong here is a defect in the contract's table, and the next print overwrites
 // any edit.
 

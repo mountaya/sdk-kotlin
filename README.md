@@ -47,9 +47,9 @@ from the release it was written against, and names the modules it uses:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("com.mountaya:mountaya-client:0.1.0")
-            implementation("com.mountaya:mountaya-geo:0.1.0")
-            implementation("com.mountaya:mountaya-elements:0.1.0")
+            implementation("com.mountaya:mountaya-client:0.2.0")
+            implementation("com.mountaya:mountaya-geo:0.2.0")
+            implementation("com.mountaya:mountaya-elements:0.2.0")
         }
     }
 }
@@ -74,7 +74,7 @@ leaves it out links none of it.
 <!-- kotlin:skip a build script, which consumer/build.gradle.kts declares the same way -->
 ```kotlin
 dependencies {
-    implementation("com.mountaya:mountaya-admin:0.1.0")
+    implementation("com.mountaya:mountaya-admin:0.2.0")
 }
 ```
 
@@ -84,7 +84,7 @@ setting of its own:
 <!-- kotlin:skip a build script, which examples/trail/build.gradle.kts declares the same way -->
 ```kotlin
 dependencies {
-    implementation("com.mountaya:mountaya-navigation:0.1.0")
+    implementation("com.mountaya:mountaya-navigation:0.2.0")
 }
 ```
 

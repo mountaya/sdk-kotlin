@@ -10,7 +10,7 @@
 [versions]
 # This SDK's own version: every module is published at it, one version across the repository,
 # and the consumer build depends on the modules at it (SPEC.md section 10).
-mountaya = "0.1.0"
+mountaya = "0.2.0"
 
 # The compiler the build runs.
 kotlin = "2.4.21"
