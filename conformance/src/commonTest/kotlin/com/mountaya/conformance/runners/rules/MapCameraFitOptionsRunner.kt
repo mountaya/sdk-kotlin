@@ -1,5 +1,6 @@
 package com.mountaya.conformance
 
+import com.mountaya.elements.CameraFit
 import com.mountaya.elements.InertGeolocation
 import com.mountaya.elements.MapEngine
 import com.mountaya.elements.MapException
@@ -15,7 +16,8 @@ import kotlinx.coroutines.test.TestScope
  * ceiling a `CameraFit` cannot hold, text, is refused by the type before any call. A duration of no finite
  * length is a Kotlin `Duration.INFINITE`, which the engine refuses itself. A refused fit reads nothing, which
  * the runner holds to. The options framed with are written as the case wrote them, a padding of one number for
- * every edge as that number.
+ * every edge as that number. A case stating a box asks the engine to frame it itself, `fitBounds(bounds, fit)`,
+ * which frames nothing where it is refused.
  */
 object MapCameraFitOptionsRunner : ConformanceRunner {
     override suspend fun run(
@@ -38,6 +40,13 @@ object MapCameraFitOptionsRunner : ConformanceRunner {
                 is MapFixtures.FitReading.Read -> read.fit
             }
 
+        val paddingAsOne = (input["fit"] as? FixtureValue.Object)?.get("padding") is FixtureValue.Number
+        input["bounds"]?.let { written ->
+            val bounds =
+                MapFixtures.numbersOrNull(written) ?: throw AssertionError("`bounds` holds a value that is no number")
+            return framedBox(bounds, fit ?: CameraFit(), paddingAsOne)
+        }
+
         val body = MapContentFixtures.specificationBody(MapFixtures.collection)
         val exchange = MapContentFixtures.Serving { 200 to body }
         val map = MapEngine(MapFixtures.client(exchange = exchange), geolocation = InertGeolocation())
@@ -54,8 +63,27 @@ object MapCameraFitOptionsRunner : ConformanceRunner {
                 return ConformanceOutcome.Value(MapFixtures.fitAnswer(false, null, MapFixtures.kind(refused)))
             }
         if (surface.frames.size > 1) throw AssertionError("the call framed its content more than once")
-        val paddingAsOne = (input["fit"] as? FixtureValue.Object)?.get("padding") is FixtureValue.Number
         val framed = surface.frames.firstOrNull()?.let { MapFixtures.fitOptions(it.fit, paddingAsOne) }
         return ConformanceOutcome.Value(MapFixtures.fitAnswer(drawn, framed ?: FixtureValue.Null, null))
+    }
+
+    /** What the engine answers asked to frame [bounds] itself with [fit], on the scripted surface. */
+    private fun framedBox(
+        bounds: List<Double>,
+        fit: CameraFit,
+        paddingAsOne: Boolean,
+    ): ConformanceOutcome {
+        val map = MapEngine(MapFixtures.client(), geolocation = InertGeolocation())
+        val surface = ScriptedMapSurface(map)
+        try {
+            map.fitBounds(bounds, fit)
+        } catch (refused: MapException) {
+            if (surface.frames.isNotEmpty()) throw AssertionError("a refused box was framed")
+            return ConformanceOutcome.Value(MapFixtures.fitAnswer(false, null, MapFixtures.kind(refused)))
+        }
+        val framed = surface.frames.singleOrNull() ?: throw AssertionError("the box was not framed once")
+        return ConformanceOutcome.Value(
+            MapFixtures.fitAnswer(false, MapFixtures.fitOptions(framed.fit, paddingAsOne), null),
+        )
     }
 }
