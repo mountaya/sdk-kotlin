@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
 
 /**
  * `modelDigest` (`sdk/SPEC.md` section 11), held to the value the contract's own script,
- * `scripts/sdk-model-digest.mjs`, gives for the same five small files, so the definition is read alike in both
- * languages: each input's path, a line feed, its length in bytes, a line feed and its bytes, in a fixed order.
+ * `scripts/generate/sdk-model-digest.mjs`, gives for the same five small files, so the definition is read alike in
+ * both languages: each input's path, a line feed, its length in bytes, a line feed and its bytes, in a fixed order.
  */
 class ModelDigestTest {
     private val inputs =
@@ -55,7 +55,7 @@ class ModelDigestTest {
     }
 
     private companion object {
-        /** What `node scripts/sdk-model-digest.mjs` printed in a directory holding [inputs]. */
+        /** What `node scripts/generate/sdk-model-digest.mjs` printed in a directory holding [inputs]. */
         const val EXPECTED = "a943a238f8b97f07e23bfd0dd732f5066cb727918e4e0b6df1c34c148f4c445a"
     }
 }

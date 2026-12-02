@@ -1842,7 +1842,7 @@ sh .agents/setup --check   # what is missing, changing nothing
 | Command | What it does |
 | --- | --- |
 | `mise run lint` | `ktlintCheck` |
-| `mise run test` | The JVM tests |
+| `mise run test` | The tests that run on the host JVM, with no device: every module's `jvmTest`, and the Android host tests of `mountaya-elements` and `mountaya-navigation` (`testAndroidHostTest`) |
 | `mise run build` | Assemble every module |
 | `mise run format` | `ktlintFormat` |
 | `mise run ci:quick` | What pre-commit runs: `lint` |
@@ -1863,7 +1863,9 @@ sh .agents/setup --check   # what is missing, changing nothing
 | `mise run version <X.Y.Z>` | Write a release into the files and nothing else: the catalog's `mountaya`, the README's install lines, and `CHANGELOG.md`'s `[Unreleased]` notes under the version and today's date. Commit it as "version: Release v<X.Y.Z>" and push `main`, and CI runs the gate on it |
 | `mise run release <X.Y.Z>` | Yours to run, on a Mac: release the pushed commit CI passed. The preflight, every sibling clean at its pin and every credential checked online among it, then `ci:local` once a commit, the signed modules uploaded to the Central Portal and validated there before the tag, the tag pushed alone to Entire, the deployment published to Maven Central, and a wait until the GitHub mirror lists the tag, which the Depot workflow `mirror.yml` pushes there from Entire. It makes no commit and pushes no `main`; run again after a stop, it resumes where it stopped |
 | `mise run release <X.Y.Z> --check` | Every check of the release, the credentials' included, and what it would do; nothing is built, tagged, uploaded or pushed |
-| `mise run release <X.Y.Z> --credentials` | The release's credentials alone, from the environment, the macOS Keychain or a prompt, each checked online |
+| `mise run release <X.Y.Z> --credentials` | The release's credentials alone, from the environment, 1Password, the macOS Keychain or a prompt, each checked; the signing key must be the one whose fingerprint `scripts/release.sh` names, unexpired |
+| `mise run release <X.Y.Z> --devices` | Start the Android emulator `ci:local` runs on where none runs, and nothing else; the release starts it too |
+| `mise run release --forget` | Forget what the macOS Keychain keeps of the release's credentials, so the next release reads each from 1Password or asks for it |
 | `mise run test:release` | The fixture test of `scripts/version.sh` and `scripts/release.sh`, against fakes of the Central Portal, gpg, Depot and mise, with no network |
 
 Pre-commit runs `mise run ci:quick`. `.depot/workflows/ci.yml` runs `mise run ci` on Depot CI for

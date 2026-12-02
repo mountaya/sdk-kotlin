@@ -9,22 +9,24 @@
 # the directory mise installed the `java` pin into, read from mise.toml; the JDK reports a version
 # of its own build, which the pin's name does not spell. On macOS the iOS klibs are built with
 # Xcode's tools, which mise cannot install, so the version `mise run toolchain:check` passes is
-# asserted instead; off macOS no iOS target is built, and Xcode is not asked for. A gate that
-# passed on another toolchain says nothing about this one.
+# asserted instead (xcode_pinned, in lib/upkeep.sh); off macOS no iOS target is built, and Xcode is
+# not asked for. A gate that passed on another toolchain says nothing about this one.
 # USAGE-END
 set -euo pipefail
 
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/lib/common.sh"
+# shellcheck source=lib/upkeep.sh
+. "$(dirname "$0")/lib/upkeep.sh"
 answer_help "$@"
 require_cmd mise "mise: sh .agents/setup installs it"
 
 xcode_version="${1:-}"
 [ -n "$xcode_version" ] || die "The toolchain check takes the Xcode version mise.toml names." "bash scripts/check-toolchain.sh --help"
 
-cd "$(dirname "$0")/.."
+cd "$upkeep_root"
 
-java_pin="$(sed -n 's/^java = "\([^"]*\)".*/\1/p' mise.toml | head -n 1)"
+java_pin="$(mise_pin java)"
 [ -n "$java_pin" ] || die "mise.toml pins no java."
 
 pinned="$(mise where java 2>/dev/null || true)"
@@ -50,17 +52,6 @@ if [ "$chosen" != "$pinned" ]; then
     "Run the gate under mise, which sets JAVA_HOME to the pinned JDK: mise run ci"
 fi
 
-case "$(uname -s)" in
-  Darwin)
-    require_cmd xcodebuild "Xcode, installed by hand from the App Store or developer.apple.com"
-    xcode="$(xcodebuild -version | sed -n 1p)"
-    if [ "$xcode" != "Xcode ${xcode_version}" ]; then
-      die "mise.toml names Xcode ${xcode_version}, and the selected one is ${xcode}." \
-        "Install Xcode ${xcode_version}, then select it: sudo xcode-select -s /Applications/Xcode.app"
-    fi
-    ok "The toolchain is the pinned one: Java ${java_pin}, Xcode ${xcode_version}."
-    ;;
-  *)
-    ok "The toolchain is the pinned one: Java ${java_pin}; no Xcode off macOS."
-    ;;
-esac
+# On macOS the iOS klibs are built with Xcode's tools; off it, no iOS target is built.
+xcode_pinned "$xcode_version"
+ok "The toolchain is the pinned one: Java ${java_pin}${xcode_said}."

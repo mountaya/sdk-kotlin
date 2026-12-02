@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Compiles the ```kotlin fences of the Markdown documents it is handed, a documentation site's pages among them, against
-# the modules' public API, for the jvm and Android, warnings as errors, the way the consumer build compiles the README's.
+# Compiles the `kotlin` fences of the Markdown documents it is handed against the modules' public API, for the jvm and
+# Android, warnings as errors. A documentation site's pages are among them, and they compile the way the consumer build
+# compiles the README's.
 #
 # USAGE-START
 # mise run snippets -- <file.md> [<file.md>...]

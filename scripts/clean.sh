@@ -21,62 +21,14 @@ set -euo pipefail
 
 # shellcheck source=lib/common.sh
 . "$(dirname "$0")/lib/common.sh"
+# shellcheck source=lib/upkeep.sh
+. "$(dirname "$0")/lib/upkeep.sh"
 answer_help "$@"
+upkeep_options --all --dry-run -- "$@"
 
-all=0
-dry_run=0
-for argument in "$@"; do
-  case "$argument" in
-    --all) all=1 ;;
-    --dry-run) dry_run=1 ;;
-    --) ;;
-    *) die "Unknown argument: $argument" "bash scripts/clean.sh --help" ;;
-  esac
-done
-
-root="$(cd "$(dirname "$0")/.." && pwd -P)"
-cd "$root"
-freed_kb=0
-removed=0
-
-# human <kilobytes>: a size the way df and du print it to a person.
-human() {
-  awk -v k="$1" 'BEGIN { if (k >= 1048576) printf "%.1f GB", k / 1048576; else printf "%.0f MB", k / 1024 }'
-}
-
-# inside <path>: whether the path, its directory resolved, lies below this repository's root. A
-# link is judged by where it sits, never by what it points at, since `rm -rf` removes the link.
-inside() {
-  local parent
-  parent="$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)" || return 1
-  case "$parent/" in
-    "$root"/*) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-# remove <path> <why>: deletes one path, or under --dry-run says it would, with its size. A path
-# outside the repository stops the script: nothing here may reach one.
-remove() {
-  local target="$1" why="$2" kb
-  [ -e "$target" ] || [ -L "$target" ] || return 0
-  inside "$target" || die "Refusing to delete ${target}: it is not inside ${root}, and this script deletes nothing else." \
-    "A toolchain outside the repository is listed by: mise run clean:toolchains"
-  kb="$(du -sk "$target" 2>/dev/null | awk '{ print $1 }')"
-  freed_kb=$((freed_kb + ${kb:-0}))
-  removed=$((removed + 1))
-  if [ "$dry_run" = 1 ]; then
-    info "would delete ${target} ($(human "${kb:-0}")): ${why}"
-  else
-    rm -rf "$target"
-    info "deleted ${target} ($(human "${kb:-0}")): ${why}"
-  fi
-}
-
-# version_of_wrapper <gradle-wrapper.properties>: the Gradle version its distribution names.
-version_of_wrapper() {
-  sed -n 's|^distributionUrl=.*gradle-\([0-9][0-9.]*\)-[a-z]*\.zip.*|\1|p' "$1" | head -n 1
-}
+# Every path below is read from the repository's root, and remove (lib/upkeep.sh) deletes none
+# outside it.
+cd "$upkeep_root"
 
 # is_build <directory>: whether a Gradle build script stands in it.
 is_build() {
@@ -100,7 +52,7 @@ while IFS= read -r output; do
   fi
   # Gradle's state for one version of itself, beside the build that ran it; --all deletes the
   # whole directory below.
-  if [ "$all" = 0 ] && [ "$(basename "$output")" = .gradle ]; then
+  if [ "$upkeep_all" = 0 ] && [ "$(basename "$output")" = .gradle ]; then
     for state in "$output"/*; do
       [ -d "$state" ] || continue
       version="$(basename "$state")"
@@ -111,7 +63,7 @@ while IFS= read -r output; do
 done <<<"$outputs"
 
 # --all: this repository's own build directories, beside every Gradle build script.
-if [ "$all" = 1 ]; then
+if [ "$upkeep_all" = 1 ]; then
   while IFS= read -r output; do
     [ -n "$output" ] || continue
     is_build "$(dirname "$output")" || continue
@@ -119,11 +71,5 @@ if [ "$all" = 1 ]; then
   done <<<"$outputs"
 fi
 
-if [ "$removed" = 0 ]; then
-  ok "Nothing to delete: every build directory here is one a build of this repository uses"
-elif [ "$dry_run" = 1 ]; then
-  ok "$(human "$freed_kb") would be freed"
-else
-  ok "$(human "$freed_kb") freed"
-fi
+upkeep_tally "every build directory here is one a build of this repository uses"
 info "What every checkout on this machine shares is listed by mise run clean:toolchains, yours to run."

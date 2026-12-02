@@ -22,8 +22,7 @@ require_cmd awk "awk, which comes with the operating system"
 require_cmd cmp "cmp, which comes with the operating system"
 require_cmd sed "sed, which comes with the operating system"
 
-root="$(cd "$(dirname "$0")/.." && pwd -P)"
-cd "$root"
+cd "$(dirname "$0")/.."
 
 [ "$#" -le 1 ] || die "The version takes one argument, and was given $#." "mise run version <X.Y.Z>, such as: mise run version 0.2.0"
 version="${1:-}"
@@ -33,37 +32,14 @@ release_is_version "$version" || die "\`$version\` is no release version: a rele
 catalog="gradle/libs.versions.toml"
 grep -Eq '^mountaya = "[^"]*"$' "$catalog" || die "$catalog states no \`mountaya = \"<version>\"\`, the version every module is published at." \
   "Restore that line under [versions], then run this again."
-[ -f CHANGELOG.md ] || die "CHANGELOG.md is missing, so the release would say nothing of what it carries." \
-  "Write it with an \`## [Unreleased]\` section holding the notes, then run this again."
-if ! release_dated CHANGELOG.md "$version" \
-  && [ -z "$(awk '/^## \[Unreleased\]/ { inside = 1; next } inside && /^## \[/ { exit } inside && NF { print; exit }' CHANGELOG.md)" ]; then
-  die "CHANGELOG.md has no section for $version and nothing under \`## [Unreleased]\`, so the release would say nothing of what it carries." \
-    "Write what $version carries under \`## [Unreleased]\`, then run this again."
-fi
+release_notes_ready CHANGELOG.md "$version"
 
-# write <file> <rewritten file>: the file replaced by its rewrite where the two differ, so a second
-# run leaves every file as it found it.
-write() {
-  if cmp -s "$1" "$2"; then
-    rm -f "$2"
-  else
-    cat "$2" >"$1"
-    rm -f "$2"
-  fi
-}
-
-rewritten="$(mktemp)"
-sed -E 's/^mountaya = "[^"]*"$/mountaya = "'"$version"'"/' "$catalog" >"$rewritten"
-write "$catalog" "$rewritten"
-
+# Each file is written only where it changes (release_rewrite, in lib/release.sh), so a second run
+# leaves every file as it found it.
+release_rewrite "$catalog" sed -E 's/^mountaya = "[^"]*"$/mountaya = "'"$version"'"/' "$catalog"
 # Every install line names a module's coordinate and its version, `com.mountaya:mountaya-<module>:<version>`.
-rewritten="$(mktemp)"
-sed -E 's/(com\.mountaya:mountaya-[a-z-]+:)[^")[:space:]]+/\1'"$version"'/g' README.md >"$rewritten"
-write README.md "$rewritten"
-
-rewritten="$(mktemp)"
-release_date_unreleased CHANGELOG.md "$version" >"$rewritten"
-write CHANGELOG.md "$rewritten"
+release_rewrite README.md sed -E 's/(com\.mountaya:mountaya-[a-z-]+:)[^")[:space:]]+/\1'"$version"'/g' README.md
+release_rewrite CHANGELOG.md release_date_unreleased CHANGELOG.md "$version"
 
 ok "sdk-kotlin is $version in $catalog, the README's install lines and CHANGELOG.md."
 echo "Commit it as \"version: Release v$version\", push main, then, once CI passed: mise run release $version"

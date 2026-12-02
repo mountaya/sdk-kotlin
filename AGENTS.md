@@ -176,6 +176,8 @@ mise run ci:local                       # the part of the gate CI cannot run: th
 mise run release <X.Y.Z>                # the person's: tag the pushed commit CI passed, publish to Maven Central, wait for the mirror; run again, it resumes
 mise run release <X.Y.Z> --check        # every check of the release, the credentials' included, changing nothing
 mise run release <X.Y.Z> --credentials  # the release's credentials alone, each checked online
+mise run release <X.Y.Z> --devices      # start the emulator ci:local runs on where none runs, and nothing else
+mise run release --forget               # the person's: forget the release's credentials the Keychain keeps
 mise run test:release                   # the fixture test of scripts/version.sh and scripts/release.sh, which the gate runs
 ```
 
@@ -311,12 +313,14 @@ mise run test:release                   # the fixture test of scripts/version.sh
   `CHANGELOG.md` section for it; a sibling that is not clean at the commit `siblings.lock` pins
   (`sh .agents/siblings at-pins`); licence texts that are not sdk-typescript's bytes or a licence
   address that does not answer; and, until `mise run ci:local` passed on the commit, a host that
-  is not macOS or no emulator running. Then it takes the credentials, each from the environment,
-  else the macOS Keychain, else a hidden prompt, and each checked online: the key and its
-  passphrase sign a test payload in a throwaway GnuPG home, and the Portal answers the token. It
-  refuses a version Maven Central holds, unless the tag is on this commit already. Once asked, it
-  runs `mise run disk:check` on its own, since it passes under CI without looking, and `CI=true`
-  `mise run ci:local` once a commit: the toolchain check, `test:device` and the iOS simulator
+  is not macOS. Then it takes the credentials, each from the environment, else 1Password, else the
+  macOS Keychain, else a hidden prompt, and each checked: the key is the one whose fingerprint
+  `scripts/release.sh` names (`RELEASE_SIGNING_FINGERPRINT`), unexpired, and signs a test payload
+  with its passphrase in a throwaway GnuPG home, and the Portal answers the token. It refuses a
+  version Maven Central holds, unless the tag is on this commit already. Once asked, it runs
+  `mise run disk:check` on its own, since it passes under CI without looking, starts the emulator
+  `mise run android:emulator` creates where none runs (`release_start_emulator`, handed no
+  credential), and runs `CI=true` `mise run ci:local` once a commit: the toolchain check, `test:device` and the iOS simulator
   suites, which CI's Linux runner cannot run, though it builds every target and checks every ABI
   dump, the iOS klibs' among them. Before the tag it proves the publish: every module, signed, into
   `build/release/maven`, zipped (`centralBundle`, which `checkReleaseRepository` holds to what the
@@ -330,7 +334,9 @@ mise run test:release                   # the fixture test of scripts/version.sh
   one commit, the tag is kept, a deployment of the version the Portal is publishing is waited on,
   the bundle is uploaded again where none is, and nothing Maven Central holds is published again.
   `--check` runs every check and changes nothing; `--credentials` takes and checks the credentials
-  alone. The key is `MOUNTAYA_SIGNING_KEY` (ASCII-armoured, with `MOUNTAYA_SIGNING_PASSWORD`, and
+  alone; `--devices` starts the emulator alone; `--forget` forgets what the Keychain keeps of each
+  credential. The iOS simulator suites need no simulator running: the Kotlin Gradle plugin runs
+  them with `xcrun simctl spawn --standalone`, which needs no booted device. The key is `MOUNTAYA_SIGNING_KEY` (ASCII-armoured, with `MOUNTAYA_SIGNING_PASSWORD`, and
   `MOUNTAYA_SIGNING_KEY_ID` for a signing subkey), the token `MOUNTAYA_CENTRAL_USERNAME` and
   `MOUNTAYA_CENTRAL_PASSWORD`. `mise run test:release`, in `mise run ci`, holds both scripts to
   fakes of the Portal, gpg, depot and mise, in a scratch copy.
@@ -377,7 +383,7 @@ build-logic/.../changelog/      the changelog gate
 build-logic/.../size/           the app-size gate: apkanalyzer's output read package by package, the release graph's brought libraries, and its baseline's rule
 build-logic/.../trail/          the scenario gate, checkTrail, which holds examples/trail to sdk/trail.yaml
 build-logic/.../seams/          BuildClock, the one place the build's own tooling reads the wall clock
-scripts/                        version.sh, behind `mise run version`; release.sh and central-upload.sh, behind `mise run release`; test-release.sh, their fixture test; check-toolchain.sh, behind `mise run toolchain:check`; lib/common.sh and lib/release.sh, rendered by `ai`
+scripts/                        version.sh, behind `mise run version`; release.sh and central-upload.sh, behind `mise run release`; release.test.sh, their fixture test; check-toolchain.sh, behind `mise run toolchain:check`; check-disk.sh, clean.sh and clean-toolchains.sh, behind `mise run disk:check`, `clean` and `clean:toolchains`; lib/common.sh, lib/release.sh and lib/upkeep.sh, rendered by `ai`; scripts/README.md, the catalog
 mountaya-client/src/<set>/kotlin/com/mountaya/client/<topic>/<kind>/
 mountaya-client/.../generated/  the printed core, in com.mountaya.client.generated: RestSchema, TileSchema, DataSchema, the accessors
 mountaya-admin/src/<set>/kotlin/com/mountaya/admin/<topic>/<kind>/        accessors (Mountaya.admin), webhooks, errors, seams
@@ -522,10 +528,10 @@ Ask Entire Graph before searching by hand: `entire graph query --profile full "<
 ### Review and CI
 
 - Before you report a change done, run `sh .agents/siblings gate`. It runs the quick gate (`mise run ci:quick`) of every repository checked out beside this one that the change reaches, one at a time, with the render check of each one ai renders where ai changed and `mise run generate:check` where a sibling it reads changed; `sh .agents/siblings impact` lists them first, and why. A change to ai or schemas is done once every repository it reaches passes.
-- CI runs on Depot for every push to Entire (`.depot/workflows/ci.yml`): the gate, `mise run ci` (tests and the build), each job a check on the commit. Pre-commit runs formatting and linting (`mise run ci:quick`). Run the gate yourself before you report a change done. `depot ci run list` and `depot ci logs <run>` read CI's runs, and `depot ci run --workflow .depot/workflows/ci.yml` runs CI's own gate on your uncommitted changes.
+- CI runs on Depot for every push to Entire (`.depot/workflows/ci.yml`): the gate, `mise run ci` (tests and the build), each job a check on the commit. Pre-commit runs formatting and linting (`mise run ci:quick`). Run the gate yourself before you report a change done. `depot ci run list` and `depot ci logs <run>` read CI's runs, and `depot ci run --workflow .depot/workflows/ci.yml` runs CI's own gate on your uncommitted changes, with the Depot CLI `mise.toml` pins (an older one finds no repository behind an `entire://` remote).
 - CI builds against the sibling commits `siblings.lock` pins, fetched as the bundles each sibling's own CI publishes on every push. Pre-commit stops while any sibling checked out beside this one has uncommitted or untracked files or a HEAD no remote branch holds, naming each one and what to do. It then pins each sibling whose HEAD moved forward and stages the lock, so a commit pins the sibling commits it was tested against: it stops on a HEAD behind or diverged from its pin, it keeps the pins of a commit that changes the lock itself or concludes a merge, and `SIBLINGS_ALLOW_DRIFT=<name>` leaves a pin where it is, never past uncommitted or unpushed work. Pre-push stops a push whose commit carries no lock, which CI's checkout stops on, or whose pin no remote branch holds or its sibling's CI never ran on, so no bundle of it exists. `sh .agents/siblings status` shows each pin beside its sibling's HEAD and CI run, `sh .agents/siblings pin` moves pins by hand, and `sh .agents/siblings at-pins`, which a release runs before it tags, stops unless every sibling is checked out, clean and at its pin.
 - A release of this repository runs with the rest of the workspace's, from ../platform (`mise run release`), and is a person's. `mise run version <X.Y.Z>` writes it into the files, and an agent may run it; `mise run ci:local` is the part of the gate CI cannot run, which the release runs on the commit it tags; `mise run release <X.Y.Z>` tags the pushed commit CI passed, publishes what a registry lacks and waits for the mirror, and run again it resumes where it stopped.
-- Every push of `main` and of a release tag (`v*`) also reaches the read-only public mirror, https://github.com/mountaya/sdk-kotlin, which Depot CI pushes (`.depot/workflows/mirror.yml`) and nothing else does. Published metadata and links for readers name the mirror; contributors clone, push and review here.
+- Every push of `main` and of a release tag (`v*`) also reaches the read-only public mirror, https://github.com/mountaya/sdk-kotlin, which Depot CI pushes (`.depot/workflows/mirror.yml`); where it cannot, a person runs `bash .agents/mirror` from a clone, and nothing else writes it. Published metadata and links for readers name the mirror; contributors clone, push and review here.
 - Review happens on Entire trails. Read one with `entire trail show <number>` and answer its findings with `entire trail finding` (the `address-findings` skill). Creating, approving and merging a trail is the person's.
 - Entire's repository, trail, login and setup commands are the person's too: suggest them, never run them.
 

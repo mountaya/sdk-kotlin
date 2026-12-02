@@ -4,12 +4,14 @@
 # no Gradle, in a scratch directory it deletes after: a copy of the files the two scripts read, in a
 # git repository of its own, beside an `sdk-typescript` holding the licence texts; a bare repository
 # as Entire, whose post-receive hook logs what it is pushed and feeds a bare repository as the
-# mirror, as mirror.yml does; and, first on PATH, fakes of depot (one CI run, of the status a file
-# holds), mise (each task it runs logged in order, centralBundle writing a bundle), curl (the
-# Central Portal's API, its deployments kept in files, and the licence's address), gpg, adb, uname
-# and security, which reads no Keychain.
+# mirror, as mirror.yml does; and, first on PATH, fakes of depot (CI's run, of the status a file
+# holds, and a run of mirror.yml for each tag Entire holds), mise (each task it runs logged in
+# order, centralBundle writing a bundle), curl (the Central Portal's API, its deployments kept in
+# files, and the licence's address), gpg (which reads a key's fingerprint and expiry from its
+# armour), adb and emulator (an Android emulator that starts and boots), uname and security, whose
+# Keychain is a directory of files, never this machine's.
 #
-#   bash scripts/test-release.sh
+#   bash scripts/release.test.sh
 #
 # It runs on macOS and on Linux, where CI runs it (`mise run test:release`, in `mise run ci`), and
 # touches no git of this repository: it copies the files, and commits and pushes in the copy.
@@ -33,7 +35,7 @@ BIN="$WS/bin"
 STATE="$WS/state"
 EVENTS="$WS/events.log"
 REPO="$WS/sdk-kotlin"
-mkdir -p "$BIN" "$STATE/portal/deployments" "$STATE/portal/published"
+mkdir -p "$BIN" "$STATE/portal/deployments" "$STATE/portal/published" "$STATE/keychain"
 : >"$EVENTS"
 : >"$STATE/argv.log"
 : >"$STATE/gpg-homes"
@@ -43,16 +45,23 @@ mkdir -p "$BIN" "$STATE/portal/deployments" "$STATE/portal/published"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$WS/gitconfig" GIT_TERMINAL_PROMPT=0
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 printf '[user]\n\tname = test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgSign = false\n[tag]\n\tgpgSign = false\n' >"$GIT_CONFIG_GLOBAL"
-# No credential of this shell reaches the scripts under test, and none of the Keychain does; CI,
-# which CI's own run sets, is left to the release to set, so a test sees where it does; and an
-# agent's shell (CLAUDECODE), where release_confirm and release_lock refuse, is not the fixture's.
+# No credential of this shell reaches the scripts under test, and none of the Keychain or of
+# 1Password does; CI, which CI's own run sets, is left to the release to set, so a test sees where
+# it does; and an agent's shell (CLAUDECODE), where release_confirm and release_lock refuse, is not
+# the fixture's.
 unset MOUNTAYA_SIGNING_KEY MOUNTAYA_SIGNING_PASSWORD MOUNTAYA_SIGNING_KEY_ID MOUNTAYA_CENTRAL_USERNAME MOUNTAYA_CENTRAL_PASSWORD CI CLAUDECODE
+unset RELEASE_OP_VAULT RELEASE_OP_MOUNTAYA_SIGNING_KEY RELEASE_OP_MOUNTAYA_SIGNING_PASSWORD RELEASE_OP_MOUNTAYA_CENTRAL_USERNAME RELEASE_OP_MOUNTAYA_CENTRAL_PASSWORD RELEASE_DEVICE_WAIT
 
 # The credentials the fakes take: the key gpg imports, the passphrase it signs with, and the token
-# the Portal answers.
+# the Portal answers. The key is the one every publication is signed with, as its fingerprint says;
+# another key, and the same one expired, are what the release refuses before it builds anything.
 KEY="$(printf -- '-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlQdGBGVzZXJpYWwtdGVzdC1rZXk\n-----END PGP PRIVATE KEY BLOCK-----')"
 PUBLIC_KEY="$(printf -- '-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmQINBGVzZXJpYWwtdGVzdC1rZXk\n-----END PGP PUBLIC KEY BLOCK-----')"
-export RS_STATE="$STATE" RS_EVENTS="$EVENTS" RS_PASSPHRASE="passphrase-7f3a-never-on-argv"
+OTHER_KEY="$(printf -- '-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlQdGBG9sZC10ZXN0LWtleQ\n-----END PGP PRIVATE KEY BLOCK-----')"
+EXPIRED_KEY="$(printf -- '-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nlQdGBGV4cGlyZWQtdGVzdC1rZXk\n-----END PGP PRIVATE KEY BLOCK-----')"
+FINGERPRINT="594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA"
+OTHER_FINGERPRINT="0123456789ABCDEF0123456789ABCDEF01234567"
+export RS_STATE="$STATE" RS_EVENTS="$EVENTS" RS_WS="$WS" RS_PASSPHRASE="passphrase-7f3a-never-on-argv"
 export RS_CENTRAL_USERNAME="portal-user-2c9e" RS_CENTRAL_PASSWORD="portal-secret-5b1d-never-on-argv"
 TOKEN="$(printf '%s:%s' "$RS_CENTRAL_USERNAME" "$RS_CENTRAL_PASSWORD" | base64 | tr -d '\n')"
 signing_key="$KEY"
@@ -90,16 +99,43 @@ in_order() {
 mark() { wc -l <"$EVENTS" | tr -d ' '; }
 since() { tail -n +"$(($1 + 1))" "$EVENTS"; }
 
-# depot, as release_ci asks it: the run a push of main started, of the status $STATE/ci holds
-# (finished where it holds none), after a newer, failed one a tag's push started, which a release
-# passes over, whichever commit is asked; `none` lists no run.
+# depot, as release_ci and release_wait_mirror ask it: run_1 is the push of main, whichever commit
+# is asked, its ci.yml of the status $STATE/ci holds (finished where it holds none) and its
+# mirror.yml finished. Each tag Entire holds on the commit asked has a run of its own, run_t<n>,
+# whose mirror.yml is running while $STATE/mirror-held exists, and finished otherwise. An older
+# tag's run that failed, and `depot ci run` on uncommitted work, are no CI's run, and a release
+# passes over them; `none` lists no run. Newest first, as depot lists them.
 cat >"$BIN/depot" <<'FAKE'
 #!/bin/sh
 printf '%s\n' "$*" >>"$RS_STATE/depot.log"
 status="$(cat "$RS_STATE/ci" 2>/dev/null || echo finished)"
+mirror=finished
+[ ! -e "$RS_STATE/mirror-held" ] || mirror=running
+case "$1 $2" in
+  "ci status")
+    case "$3" in
+      run_1) ci=$status mirrored=finished ;;
+      run_t*) ci="" mirrored=$mirror ;;
+      *) ci=finished mirrored=finished ;;
+    esac
+    printf '{"run_id": "%s", "workflows": [' "$3"
+    [ -z "$ci" ] || printf '{"status": "%s", "workflow_path": "ci.yml", "jobs": [{"status": "%s", "attempts": [{"attempt_id": "att_ci"}]}]}, ' "$ci" "$ci"
+    printf '{"status": "%s", "workflow_path": "mirror.yml", "jobs": [{"status": "%s", "attempts": [{"attempt_id": "att_mirror"}]}]}]}\n' "$mirrored" "$mirrored"
+    exit 0
+    ;;
+esac
 [ "$status" = none ] && { echo '[]'; exit 0; }
-printf '[{"run_id": "run_tag", "repo": "et/mountaya/sdk-kotlin", "status": "failed", "trigger": "push", "ref": "refs/tags/v0.0.1"},\n'
-printf ' {"run_id": "run_1", "repo": "et/mountaya/sdk-kotlin", "status": "%s", "trigger": "push", "ref": "refs/heads/main"}]\n' "$status"
+sha=""
+while [ "$#" -gt 0 ]; do [ "$1" = --sha ] && sha=$2; shift; done
+printf '['
+n=0
+for tag in $(git --git-dir="$RS_WS/entire.git" tag --points-at "$sha" 2>/dev/null); do
+  printf '{"run_id": "run_t%s", "repo": "et/mountaya/sdk-kotlin", "status": "%s", "trigger": "push", "ref": "refs/tags/%s", "created_at": "2026-11-04T00:00:%02dZ"},\n' "$n" "$mirror" "$tag" "$((40 - n))"
+  n=$((n + 1))
+done
+printf ' {"run_id": "run_1", "repo": "et/mountaya/sdk-kotlin", "status": "%s", "trigger": "push", "ref": "refs/heads/main", "created_at": "2026-11-04T00:00:10Z"},\n' "$status"
+printf ' {"run_id": "run_api", "repo": "et/mountaya/sdk-kotlin", "status": "finished", "trigger": "api", "ref": "refs/heads/main", "created_at": "2026-11-04T00:00:05Z"},\n'
+printf ' {"run_id": "run_tag", "repo": "et/mountaya/sdk-kotlin", "status": "failed", "trigger": "push", "ref": "refs/tags/v0.0.1", "created_at": "2026-11-04T00:00:01Z"}]\n'
 FAKE
 
 # mise: `run <task>` logged, with CI's value and the credentials its environment holds, failing
@@ -262,12 +298,33 @@ esac
 answer 404 '{"httpStatus":404,"message":"Not found"}'
 FAKE
 
-# gpg: imports a private key block into the GnuPG home it is given, and no other; lists its
-# secret key; signs with the passphrase it reads on standard input where it is the test's, with
-# the primary key. Each home and each argument list is logged.
+# gpg: shows a key it reads on standard input, importing nothing, as release_signing_key asks it:
+# the test's key, its public half, another key and the test's key expired, each by its armour;
+# imports a private key block into the GnuPG home it is given, and no other; lists its secret key;
+# signs with the passphrase it reads on standard input where it is the test's, with the primary
+# key. Each home and each argument list is logged.
 cat >"$BIN/gpg" <<'FAKE'
 #!/bin/sh
 printf '%s\n' "$*" >>"$RS_STATE/argv.log"
+case " $* " in
+  *" --show-keys "*)
+    key="$(cat)"
+    kind=sec
+    case "$key" in *"BEGIN PGP PUBLIC KEY BLOCK"*) kind=pub ;; esac
+    case "$key" in
+      *lQdGBGVzZXJpYWwtdGVzdC1rZXk* | *mQINBGVzZXJpYWwtdGVzdC1rZXk*) expires="" fingerprint=594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA ;;
+      *lQdGBG9sZC10ZXN0LWtleQ*) expires="" fingerprint=0123456789ABCDEF0123456789ABCDEF01234567 ;;
+      *lQdGBGV4cGlyZWQtdGVzdC1rZXk*) expires=1700000000 fingerprint=594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA ;;
+      *)
+        echo "gpg: no valid OpenPGP data found." >&2
+        exit 2
+        ;;
+    esac
+    printf '%s:u:255:22:%s:1600000000:%s::u:::scESC:::+:::ed25519:::0:\n' "$kind" "${fingerprint#????????????????????????}" "$expires"
+    printf 'fpr:::::::::%s:\n' "$fingerprint"
+    exit 0
+    ;;
+esac
 [ -n "${GNUPGHOME:-}" ] && [ -d "$GNUPGHOME" ] || { echo "gpg: no GnuPG home of its own" >&2; exit 2; }
 echo "$GNUPGHOME" >>"$RS_STATE/gpg-homes"
 case " $* " in
@@ -280,12 +337,12 @@ case " $* " in
     exit 2
     ;;
   *" --list-secret-keys "*)
-    [ ! -e "$GNUPGHOME/secret" ] || printf 'sec:u:255:22:0123456789ABCDEF:1700000000:::u:::scESC:::+:::ed25519:::0:\nfpr:::::::::0123456789ABCDEF0123456789ABCDEF01234567:\n'
+    [ ! -e "$GNUPGHOME/secret" ] || printf 'sec:u:255:22:D4EAFF5F09053CBA:1600000000:::u:::scESC:::+:::ed25519:::0:\nfpr:::::::::594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA:\n'
     exit 0
     ;;
   *" --detach-sign "*)
     case " $* " in
-      *" --local-user 0123456789ABCDEF0123456789ABCDEF01234567! "*) ;;
+      *" --local-user 594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA! "*) ;;
       *) echo "gpg: signing failed: not the primary key" >&2; exit 2 ;;
     esac
     [ "$(cat)" = "$RS_PASSPHRASE" ] || { echo "gpg: signing failed: Bad passphrase" >&2; exit 2; }
@@ -296,13 +353,52 @@ exit 0
 FAKE
 printf '#!/bin/sh\nexit 0\n' >"$BIN/gpgconf"
 
-# adb lists an emulator where $STATE/emulator exists; uname -s says Darwin, or what $STATE/host
-# holds; security finds nothing, so no test reads this machine's Keychain.
+# adb lists an emulator, booted, where $STATE/emulator exists. emulator lists the AVDs $STATE/avds
+# holds (the one android:emulator creates where it holds none), and `emulator -avd <name>` logs its
+# start, with the credentials its environment holds, then runs, booted, until $STATE/emulator is
+# removed, as an emulator runs until it is stopped; where $STATE/emulator-crashes exists, it stops
+# as it starts. uname -s says Darwin, or what $STATE/host holds. security keeps the Keychain as
+# files under $STATE/keychain, one per account, and logs each one it forgets, so no test reads or
+# writes this machine's Keychain.
 cat >"$BIN/adb" <<'FAKE'
 #!/bin/sh
-echo "List of devices attached"
-[ ! -e "$RS_STATE/emulator" ] || printf 'emulator-5554\tdevice\n'
+case "$*" in
+  devices)
+    echo "List of devices attached"
+    [ ! -e "$RS_STATE/emulator" ] || printf 'emulator-5554\tdevice\n'
+    ;;
+  "-s emulator-5554 shell getprop sys.boot_completed") [ ! -e "$RS_STATE/emulator" ] || printf '1\r\n' ;;
+esac
 exit 0
+FAKE
+cat >"$BIN/emulator" <<'FAKE'
+#!/bin/sh
+case "${1:-}" in
+  -list-avds)
+    cat "$RS_STATE/avds" 2>/dev/null || echo mountaya-api37
+    exit 0
+    ;;
+  -avd)
+    seen=""
+    for name in MOUNTAYA_SIGNING_KEY MOUNTAYA_SIGNING_PASSWORD MOUNTAYA_CENTRAL_USERNAME MOUNTAYA_CENTRAL_PASSWORD; do
+      [ -z "$(printenv "$name")" ] || seen="$seen $name"
+    done
+    printf 'emulator starts %s%s\n' "$2" "${seen:+ with$seen}" >>"$RS_EVENTS"
+    if [ -e "$RS_STATE/emulator-crashes" ]; then
+      echo "emulator: the system image of $2 is missing"
+      exit 1
+    fi
+    : >"$RS_STATE/emulator"
+    waited=0
+    while [ -e "$RS_STATE/emulator" ] && [ "$waited" -lt 120 ]; do
+      sleep 1
+      waited=$((waited + 1))
+    done
+    exit 0
+    ;;
+esac
+echo "fake emulator: no $*" >&2
+exit 2
 FAKE
 cat >"$BIN/uname" <<'FAKE'
 #!/bin/sh
@@ -315,7 +411,27 @@ for real in /usr/bin/uname /bin/uname; do
 done
 exit 1
 FAKE
-printf '#!/bin/sh\nexit 44\n' >"$BIN/security"
+cat >"$BIN/security" <<'FAKE'
+#!/bin/sh
+command="$1"
+shift
+account=""
+while [ "$#" -gt 0 ]; do
+  [ "$1" = -a ] && account="$2"
+  shift
+done
+case "$command" in
+  find-generic-password) [ -f "$RS_STATE/keychain/$account" ] && cat "$RS_STATE/keychain/$account" && exit 0 ;;
+  delete-generic-password)
+    if [ -f "$RS_STATE/keychain/$account" ]; then
+      rm -f "$RS_STATE/keychain/$account"
+      printf 'keychain forgets %s\n' "$account" >>"$RS_EVENTS"
+      exit 0
+    fi
+    ;;
+esac
+exit 44
+FAKE
 chmod +x "$BIN"/*
 
 # Entire, a bare repository whose post-receive logs each ref it is pushed and feeds the mirror, as
@@ -338,7 +454,7 @@ mkdir -p "$REPO/scripts/lib" "$REPO/gradle" "$REPO/.agents" "$REPO/build-logic/s
 cp "$root/scripts/release.sh" "$root/scripts/version.sh" "$root/scripts/central-upload.sh" "$REPO/scripts/"
 cp "$root/scripts/lib/common.sh" "$root/scripts/lib/release.sh" "$REPO/scripts/lib/"
 cp "$root/gradle/libs.versions.toml" "$REPO/gradle/"
-cp "$root/README.md" "$root/CHANGELOG.md" "$root/LICENSE.txt" "$root/LICENCE.fr.txt" "$root/.gitignore" "$REPO/"
+cp "$root/README.md" "$root/CHANGELOG.md" "$root/LICENSE.txt" "$root/LICENCE.fr.txt" "$root/.gitignore" "$root/mise.toml" "$REPO/"
 cp "$root/build-logic/src/main/kotlin/com/mountaya/build/licence/LicenceCheck.kt" "$REPO/build-logic/src/main/kotlin/com/mountaya/build/licence/"
 cp "$root/LICENSE.txt" "$root/LICENCE.fr.txt" "$WS/sdk-typescript/"
 cat >"$REPO/.agents/siblings" <<'FAKE'
@@ -452,8 +568,8 @@ report "a version the files do not state is refused, with the command that write
 printf 'failed\n' >"$STATE/ci"
 out="$(release "$next" --check)"
 rc=$?
-report "a commit CI failed on is refused, naming the run to read" \
-  "$([ "$rc" -eq 1 ] && holds "$out" "CI failed on" && holds "$out" "depot ci logs run_1" && echo yes || echo no)" "exit $rc: $out"
+report "a commit CI failed on is refused, naming the run and the attempt to read" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "CI failed on" && holds "$out" "ci.yml in run run_1" && holds "$out" "depot ci logs att_ci" && echo yes || echo no)" "exit $rc: $out"
 rm -f "$STATE/ci"
 
 : >"$REPO/stray.txt"
@@ -480,14 +596,50 @@ rc=$?
 report "a licence address that does not answer is refused" "$([ "$rc" -eq 1 ] && holds "$out" "answers 404" && echo yes || echo no)" "exit $rc: $out"
 rm -f "$STATE/licence-down"
 
-rm -f "$STATE/emulator"
 printf 'Linux\n' >"$STATE/host"
 out="$(release "$next" --check)"
 rc=$?
-report "until ci:local passed on the commit, no emulator and a host other than macOS are refused, together" \
-  "$([ "$rc" -eq 1 ] && holds "$out" "No emulator is running" && holds "$out" "This host is Linux" && echo yes || echo no)" "exit $rc: $out"
-: >"$STATE/emulator"
+report "until ci:local passed on the commit, a host other than macOS is refused" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "This host is Linux" && echo yes || echo no)" "exit $rc: $out"
 rm -f "$STATE/host"
+
+echo ""
+echo "scripts/release.sh: the emulator ci:local runs on, started, never asked for"
+rm -f "$STATE/emulator"
+at="$(mark)"
+out="$(release "$next" --check)"
+rc=$?
+report "--check with no emulator running passes, its AVD there, says the release starts it, and starts nothing" \
+  "$([ "$rc" -eq 0 ] && holds "$out" "Every check passed" && holds "$out" "the Android emulator started where none runs" \
+    && [ -z "$(since "$at")" ] && [ ! -e "$STATE/emulator" ] && echo yes || echo no)" "exit $rc: $out
+$(since "$at")"
+printf 'another-avd\n' >"$STATE/avds"
+at="$(mark)"
+out="$(release "$next" --check)"
+rc=$?
+report "and with no AVD of the name android:emulator creates, --check is refused, saying how to make it, and starts nothing" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "The Android emulator mountaya-api37 does not exist here" && holds "$out" "mise run android:emulator" \
+    && [ -z "$(since "$at")" ] && [ ! -e "$STATE/emulator" ] && echo yes || echo no)" "exit $rc: $out
+$(since "$at")"
+rm -f "$STATE/avds"
+
+asked="$(wc -l <"$STATE/depot.log" | tr -d ' ')"
+: >"$STATE/gpg-homes"
+at="$(mark)"
+out="$(release "$next" --devices)"
+rc=$?
+report "--devices alone starts the emulator ci:local runs on, handed no credential, and checks, asks and runs nothing else" \
+  "$([ "$rc" -eq 0 ] && [ "$(since "$at")" = "emulator starts mountaya-api37" ] && [ -e "$STATE/emulator" ] \
+    && holds "$out" "The Android emulator emulator-5554 is running" && [ "$(wc -l <"$STATE/depot.log" | tr -d ' ')" = "$asked" ] \
+    && [ ! -s "$STATE/gpg-homes" ] && [ -z "$(G tag --list)" ] && echo yes || echo no)" "exit $rc: $out
+$(since "$at")"
+report "and its output goes to the release's log, under the git directory" \
+  "$([ -f "$REPO/.git/mountaya/release/emulator.log" ] && [ -z "$(G status --porcelain)" ] && echo yes || echo no)" "$(G status --porcelain)"
+at="$(mark)"
+out="$(release "$next" --devices)"
+rc=$?
+report "and run again with it running, it starts nothing" \
+  "$([ "$rc" -eq 0 ] && [ -z "$(since "$at")" ] && holds "$out" "Every device ci:local runs on is running" && echo yes || echo no)" "exit $rc: $out"
 
 echo ""
 echo "scripts/release.sh: the credentials, each checked online before anything runs"
@@ -511,7 +663,55 @@ report "a public key where the secret one belongs is refused" "$([ "$rc" -eq 1 ]
 signing_key="garbage"
 out="$(release "$next" --check)"
 rc=$?
-report "and so is no key at all" "$([ "$rc" -eq 1 ] && holds "$out" "gpg imports no key from it" && echo yes || echo no)" "exit $rc: $out"
+report "and so is no key at all" "$([ "$rc" -eq 1 ] && holds "$out" "gpg reads no key from it" && echo yes || echo no)" "exit $rc: $out"
+
+# The key every publication is signed with is the one its public fingerprint names; another, or
+# that one expired, is refused before anything is built, saying where it came from.
+signing_key="$OTHER_KEY"
+at="$(mark)"
+: >"$STATE/gpg-homes"
+out="$(release "$next" --yes)"
+rc=$?
+report "a signing key other than the one every publication is signed with is refused, naming both fingerprints and where it came from, before anything runs" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "The signing key is $OTHER_FINGERPRINT, expiring never." \
+    && holds "$out" "It is not the key this repository signs with, $FINGERPRINT." \
+    && holds "$out" "MOUNTAYA_SIGNING_KEY, the ASCII-armoured secret key every publication is signed with, from the environment, does not work" \
+    && [ -z "$(since "$at")" ] && [ ! -s "$STATE/gpg-homes" ] && [ -z "$(G tag --list)" ] && echo yes || echo no)" "exit $rc: $out"
+signing_key="$EXPIRED_KEY"
+out="$(release "$next" --check)"
+rc=$?
+report "and so is that key once it expired" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "The signing key is $FINGERPRINT, expiring 2023-11-14." && holds "$out" "It expired on 2023-11-14." \
+    && echo yes || echo no)" "exit $rc: $out"
+signing_key=""
+printf '%s\n' "$OTHER_KEY" >"$STATE/keychain/MOUNTAYA_SIGNING_KEY"
+out="$(release "$next" --credentials)"
+rc=$?
+report "an old key the Keychain keeps is refused, naming the Keychain and how to forget it" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "MOUNTAYA_SIGNING_KEY, the ASCII-armoured secret key every publication is signed with: from the Keychain (mountaya-release)." \
+    && holds "$out" "It is not the key this repository signs with, $FINGERPRINT." && holds "$out" "from the Keychain (mountaya-release), does not work" \
+    && holds "$out" "release --forget" && echo yes || echo no)" "exit $rc: $out"
+
+# --forget, with the old key in the Keychain in two chunks, and the passphrase beside it.
+printf 'the rest of the key\n' >"$STATE/keychain/MOUNTAYA_SIGNING_KEY.2"
+printf 'an old passphrase\n' >"$STATE/keychain/MOUNTAYA_SIGNING_PASSWORD"
+at="$(mark)"
+out="$(CLAUDECODE=1 release --forget)"
+rc=$?
+report "--forget in an agent's shell is refused, and the Keychain keeps everything" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "a release is a person's" && [ -z "$(since "$at")" ] \
+    && [ "$(cd "$STATE/keychain" && printf '%s ' *)" = "MOUNTAYA_SIGNING_KEY MOUNTAYA_SIGNING_KEY.2 MOUNTAYA_SIGNING_PASSWORD " ] && echo yes || echo no)" "exit $rc: $out"
+asked="$(wc -l <"$STATE/depot.log" | tr -d ' ')"
+: >"$STATE/gpg-homes"
+out="$(release --forget)"
+rc=$?
+report "--forget forgets every credential the release reads from the Keychain, its chunks included, and does nothing else" \
+  "$([ "$rc" -eq 0 ] && [ "$(since "$at" | tr '\n' '|')" = "keychain forgets MOUNTAYA_SIGNING_KEY|keychain forgets MOUNTAYA_SIGNING_KEY.2|keychain forgets MOUNTAYA_SIGNING_PASSWORD|" ] \
+    && holds "$out" "The Keychain keeps no MOUNTAYA_SIGNING_KEY now." && holds "$out" "The Keychain keeps no MOUNTAYA_SIGNING_PASSWORD now." \
+    && holds "$out" "The Keychain keeps no MOUNTAYA_CENTRAL_USERNAME now." && holds "$out" "The Keychain keeps no MOUNTAYA_CENTRAL_PASSWORD now." \
+    && [ -z "$(ls "$STATE/keychain")" ] && [ "$(wc -l <"$STATE/depot.log" | tr -d ' ')" = "$asked" ] && [ ! -s "$STATE/gpg-homes" ] \
+    && echo yes || echo no)" "exit $rc: $out
+$(since "$at")"
 signing_key="$KEY"
 
 central_password="not-the-token"
@@ -532,8 +732,8 @@ rm -f "$STATE/portal-down"
 central_username=""
 out="$(release "$next" --check)"
 rc=$?
-report "a credential in neither the environment nor the Keychain, with no terminal to ask, stops the release" \
-  "$([ "$rc" -eq 1 ] && holds "$out" "MOUNTAYA_CENTRAL_USERNAME, the first half of the Central Portal user token, is in neither the environment nor the Keychain" && echo yes || echo no)" "exit $rc: $out"
+report "a credential in neither the environment, 1Password nor the Keychain, with no terminal to ask, stops the release" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "MOUNTAYA_CENTRAL_USERNAME, the first half of the Central Portal user token, is in neither the environment, 1Password nor the Keychain" && echo yes || echo no)" "exit $rc: $out"
 central_username="$RS_CENTRAL_USERNAME"
 
 # --credentials, on a tree every other check refuses: a commit CI failed on, with changes.
@@ -566,6 +766,34 @@ report "an agent's shell is refused, --yes or not, before it runs anything" \
   "$([ "$rc" -eq 1 ] && holds "$out" "a release is a person's" && [ -z "$(since "$at")" ] && [ -z "$(G tag --list)" ] && echo yes || echo no)" "exit $rc: $out"
 
 echo ""
+echo "scripts/release.sh: an emulator that cannot be, or cannot start, stops the release before ci:local"
+rm -f "$STATE/emulator"
+printf 'another-device\n' >"$STATE/avds"
+at="$(mark)"
+out="$(release "$next" --yes)"
+rc=$?
+seen="$(since "$at")"
+report "an emulator android:emulator has not created stops the release before it asks, takes a credential or runs anything, naming the task that creates it" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "The Android emulator mountaya-api37 does not exist here" && holds "$out" "mise run android:emulator" \
+    && [ -z "$seen" ] && [ ! -e "$REPO/.git/mountaya/release/ci-local-$release_commit" ] && [ -z "$(G tag --list)" ] \
+    && echo yes || echo no)" "exit $rc: $out
+$seen"
+report "and leaves no lock behind" "$([ ! -e "$REPO/.git/mountaya/release.lock" ] && echo yes || echo no)"
+rm -f "$STATE/avds"
+: >"$STATE/emulator-crashes"
+at="$(mark)"
+out="$(release "$next" --yes)"
+rc=$?
+seen="$(since "$at")"
+report "and so does one that stops as it starts, naming its log" \
+  "$([ "$rc" -eq 1 ] && holds "$out" "The Android emulator mountaya-api37 stopped as it started" && holds "$out" "emulator.log" \
+    && [ "$(printf '%s\n' "$seen" | tr '\n' '|')" = "mise run disk:check|emulator starts mountaya-api37|" ] \
+    && [ ! -e "$REPO/.git/mountaya/release/ci-local-$release_commit" ] && echo yes || echo no)" "exit $rc: $out
+$seen"
+rm -f "$STATE/emulator-crashes"
+: >"$STATE/emulator"
+
+echo ""
 echo "scripts/release.sh: a release that stops, run again, resumes from what the remotes and the Portal say"
 at="$(mark)"
 : >"$STATE/validation-fails"
@@ -592,8 +820,9 @@ at="$(mark)"
 out="$(release "$next" --yes)"
 rc=$?
 seen="$(since "$at")"
-report "run again, ci:local is not run twice on one commit, and no device is asked for" \
-  "$(holds "$out" "mise run ci:local passed on" && ! holds "$seen" "mise run" && echo yes || echo no)" "exit $rc: $out
+report "run again, ci:local is not run twice on one commit, and no device is asked for or started" \
+  "$(holds "$out" "mise run ci:local passed on" && ! holds "$seen" "mise run" && ! holds "$seen" "emulator starts" && [ ! -e "$STATE/emulator" ] \
+    && echo yes || echo no)" "exit $rc: $out
 $seen"
 report "a publish the Portal refuses stops the release after the tag is pushed, naming the rerun" \
   "$([ "$rc" -eq 1 ] && holds "$out" "did not publish deployment dep-2" && holds "$out" "Run the release again" \
@@ -626,7 +855,7 @@ rc=$?
 seen="$(since "$at")"
 report "a version Maven Central holds already is not published again, and the release goes on to the mirror" \
   "$([ "$rc" -eq 0 ] && holds "$out" "Maven Central holds every module at $next already: nothing to publish" \
-    && [ -z "$seen" ] && holds "$out" "The mirror lists v$next" && echo yes || echo no)" "exit $rc: $out
+    && [ -z "$seen" ] && holds "$out" "The mirror holds v$next" && echo yes || echo no)" "exit $rc: $out
 $seen"
 
 # A deployment the Portal is publishing, beside one whose name holds this one's: the first is
@@ -660,7 +889,6 @@ report "and run again, it waits on that deployment until Maven Central holds the
   "$([ "$rc" -eq 0 ] && holds "$out" "publishing deployment dep-91 of $next already" && [ -z "$(since "$at")" ] \
     && [ -e "$STATE/portal/published/mountaya-elements-$next" ] && echo yes || echo no)" "exit $rc: $out"
 rm -f "$STATE/host"
-: >"$STATE/emulator"
 
 report "no release made a commit or pushed main" \
   "$([ "$(G rev-parse HEAD)" = "$release_commit" ] && [ "$(git -C "$WS/entire.git" rev-parse refs/heads/main)" = "$release_commit" ] \
@@ -685,12 +913,14 @@ at="$(mark)"
 out="$(release "$later" --yes)"
 rc=$?
 seen="$(since "$at")"
-report "it runs ci:local, proves the deployment, tags, pushes the tag, publishes and waits for the mirror, in that order" \
-  "$([ "$rc" -eq 0 ] && in_order "$seen" "mise run disk:check" "mise run ci:local under CI=true" "gradle centralBundle" \
+report "it runs disk:check, starts the emulator that is not running, runs ci:local, proves the deployment, tags, pushes the tag, publishes and waits for the mirror, in that order" \
+  "$([ "$rc" -eq 0 ] && in_order "$seen" "mise run disk:check" "emulator starts mountaya-api37" "mise run ci:local under CI=true" "gradle centralBundle" \
     "portal upload sdk-kotlin-$later as USER_MANAGED" "entire refs/tags/v$later" "portal publish dep-4" \
-    && holds "$out" "The mirror lists v$later" && [ -e "$STATE/portal/published/mountaya-admin-$later" ] \
+    && holds "$out" "The mirror holds v$later" && [ -e "$STATE/portal/published/mountaya-admin-$later" ] \
     && [ "$(printf '%s\n' "$out" | sed '/^[[:space:]]*$/d' | tail -n 1 | grep -c "sdk-kotlin $later is released")" -eq 1 ] && echo yes || echo no)" "exit $rc: $out
 $seen"
+report "the emulator, which outlives the release, is handed no credential" \
+  "$(printf '%s\n' "$seen" | grep -qx "emulator starts mountaya-api37" && ! printf '%s\n' "$seen" | grep '^emulator' | grep -q ' with ' && echo yes || echo no)" "$seen"
 report "ci:local ran once, and the release pushed the tag alone: no main, no commit" \
   "$([ "$(printf '%s\n' "$seen" | grep -c '^mise run ci:local')" -eq 1 ] && ! holds "$seen" "entire refs/heads/main" \
     && [ "$(G rev-parse HEAD)" = "$later_commit" ] && [ "$(git -C "$WS/entire.git" rev-parse refs/heads/main)" = "$later_commit" ] && echo yes || echo no)" "$seen"

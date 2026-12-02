@@ -320,14 +320,17 @@ Arrows point from a dependency to its dependents, third-party libraries included
   distribution, caches and daemon logs once no wrapper names it and no daemon of it ran this week, a
   Kotlin/Native toolchain for a Kotlin no checkout pins and the dependencies no kept toolchain names,
   mise's installs of Gradle and the Android SDK at another version (an Android SDK holds its system
-  image, emulator and NDK inside its version's directory), an Android system image, platform or NDK
-  no checkout names, the newest NDK kept, and a `mountaya-*` emulator device no checkout creates,
-  and deletes them only with `--yes`, never one a running process holds open. Then `mise run
-  disk:check` (`scripts/check-disk.sh`), which `test:device` runs too, stops before anything builds
-  where the disk has less than 25 GB free for a first gate or 15 GB for a later one,
-  `MOUNTAYA_MIN_FREE_GB` asking for another figure, and names both cleans; CI's runner is not
-  checked. A build that runs the disk out of space fails part-way and stops every other program on
-  the machine that writes.
+  image, emulator and NDK inside its version's directory), an Android platform, build-tools
+  release, NDK or system image no checkout names, the newest NDK and build-tools kept, and a
+  `mountaya-*` emulator device no checkout creates, and deletes them only with `--yes`, never one a
+  running process holds open. Then `mise run disk:check` (`scripts/check-disk.sh`), which
+  `test:device` runs too, stops before anything builds where the disk the repository's root is on
+  has less than 25 GB free for a first gate or 15 GB for a later one, `MOUNTAYA_MIN_FREE_GB` asking
+  for another figure, and names both cleans; CI's runner is not checked. A build that runs the disk
+  out of space fails part-way and stops every other program on the machine that writes. The disk
+  check, the clean's refusal to leave the repository and the prune of the Android SDK, of mise's
+  installs and of the emulator devices are `scripts/lib/upkeep.sh`'s, rendered by `ai` and shared
+  with `sdk-swift` and `sdk-dart`.
 - **`expect` and `actual` appear only under `seams/`, and only for what the platform provides**:
   the locale services, Unicode's canonical decomposition and composition and its general category
   of marks, SHA-256, HMAC-SHA256 and a comparison of bytes in constant time, and the HTTP engine.
@@ -4816,14 +4819,16 @@ without it and a green CI run always means the fixtures ran.
   on; a version that is not the catalog's `mountaya` and the README's install lines, or no dated
   changelog section for it; a sibling that is not clean at the commit `siblings.lock` pins, which
   `sh .agents/siblings at-pins` names; licence texts that are not the TypeScript packages' bytes or
-  a licence address that does not answer; and, until `ci:local` passed on the commit, no macOS or
-  no emulator. Then it takes the credentials, each from the environment, else the macOS Keychain,
-  else a hidden prompt, each checked online before anything is built: the key and its passphrase
-  sign a test payload in a throwaway GnuPG home, with the key Gradle signs with, and the Central
+  a licence address that does not answer; and, until `ci:local` passed on the commit, no macOS.
+  Then it takes the credentials, each from the environment, else 1Password, else the macOS
+  Keychain, else a hidden prompt, each checked before anything is built: the key is the one whose
+  fingerprint `scripts/release.sh` names, unexpired, whatever it came from, and with its passphrase
+  signs a test payload in a throwaway GnuPG home, with the key Gradle signs with, and the Central
   Portal answers the token; and it refuses a version Maven Central holds, unless the tag is on this
   commit already, as a release that stopped after its tag leaves it. Once asked, it runs
-  `mise run disk:check` on its own, since it passes under CI without looking, and `CI=true`
-  `mise run ci:local`, which is handed none of the credentials. Before the tag it proves the
+  `mise run disk:check` on its own, since it passes under CI without looking, starts the emulator
+  where none runs, and `CI=true` `mise run ci:local`; neither the emulator nor ci:local is handed
+  any of the credentials. Before the tag it proves the
   publish: every module, signed, into the release repository, `build/release/maven`, which
   `checkReleaseRepository` holds to what the Portal validates (each module with its Gradle module
   metadata and no other version, every POM as above, a sources and a javadoc jar beside every

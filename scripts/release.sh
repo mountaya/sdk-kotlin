@@ -7,6 +7,8 @@
 #   mise run release <X.Y.Z> [--yes]
 #   mise run release <X.Y.Z> --check
 #   mise run release <X.Y.Z> --credentials
+#   mise run release <X.Y.Z> --devices
+#   mise run release --forget
 #
 # <X.Y.Z> is the version gradle/libs.versions.toml and the README's install lines give every
 # module, with a dated CHANGELOG.md section (`mise run version <X.Y.Z>` writes all three), past the
@@ -14,17 +16,24 @@
 # CI finished green. It asks before it does anything; --yes answers yes. --check runs every check,
 # the credentials' included, says what a release would do, and changes nothing. --credentials takes
 # and checks the credentials alone, as a release does, and nothing else: platform's release asks
-# for every credential with it before it waits on CI and runs the device suites.
+# for every credential with it before it waits on CI and runs the device suites. --devices starts
+# the Android emulator ci:local runs on, the one mise.toml's android:emulator creates, where none
+# runs and ci:local has not passed on the commit, and does nothing else: the workspace's release
+# runs it first. --forget forgets every credential below that the macOS Keychain keeps, so the next
+# release reads each from 1Password or asks for it, and does nothing else.
 #
 # Run again after a stop, it resumes from what the remotes and the Portal say: `mise run ci:local`
 # runs once on a commit, a tag made here or on Entire is kept, and only what Maven Central lacks is
 # published.
 #
 # The credentials are MOUNTAYA_SIGNING_KEY, the ASCII-armoured secret key every publication is
-# signed with, and MOUNTAYA_SIGNING_PASSWORD, its passphrase, and MOUNTAYA_CENTRAL_USERNAME and
+# signed with, whose fingerprint is 594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA, and
+# MOUNTAYA_SIGNING_PASSWORD, its passphrase, and MOUNTAYA_CENTRAL_USERNAME and
 # MOUNTAYA_CENTRAL_PASSWORD, the two halves of a Central Portal user token: each from the
-# environment, else the macOS Keychain (service mountaya-release), else asked for, and checked
-# online before anything is built. MOUNTAYA_SIGNING_KEY_ID, from the environment, names the signing
+# environment, else 1Password (RELEASE_OP_<NAME>, or the item <NAME> of the vault RELEASE_OP_VAULT),
+# else the macOS Keychain (service mountaya-release), else asked for, and checked before anything
+# is built: a key of another fingerprint, or expired, is refused, naming where it came from, and the
+# rest are checked online. MOUNTAYA_SIGNING_KEY_ID, from the environment, names the signing
 # subkey where the primary key does not sign. The repository on Entire is the remote `origin`;
 # RELEASE_ENTIRE_REMOTE names another, RELEASE_MIRROR_URL another mirror and RELEASE_PORTAL_URL
 # another Portal than https://central.sonatype.com, for a test; RELEASE_POLL_SECONDS is how long to
@@ -38,14 +47,19 @@
 # green on this commit); a version the catalog's `mountaya` or the README's install lines do not
 # name; no dated CHANGELOG.md section for it; a sibling that is not clean at the commit
 # siblings.lock pins; licence texts that are not sdk-typescript's bytes, or a licence address that
-# does not answer; and, until `mise run ci:local` passed on this commit, a host that is not macOS or
-# no emulator running. Then it takes the credentials, each checked online (the key and its
-# passphrase sign a test payload in a throwaway GnuPG home, the token is answered by the Portal), and
-# refuses a version Maven Central holds already, unless the tag is on this commit already, as a
-# release that stopped after its tag leaves it.
+# does not answer; and, until `mise run ci:local` passed on this commit, a host that is not macOS,
+# or no emulator to run the device tests on (adb, the emulator or its AVD missing, which
+# release_emulator_refusal asks without starting anything).
+# Then it takes the credentials, each checked (the key is the one the fingerprint above names, and
+# unexpired, which release_signing_key holds, and signs a test payload with its passphrase in a
+# throwaway GnuPG home; the token is answered by the Portal), and refuses a version Maven Central
+# holds already, unless the tag is on this commit already, as a release that stopped after its tag
+# leaves it.
 #
-# Then, once asked: `mise run disk:check` and `CI=true mise run ci:local`, unless ci:local passed
-# here on this commit; every module published, signed, into build/release/maven and zipped
+# Then, once asked: `mise run disk:check`, the emulator started where none runs
+# (release_start_emulator, which stops the release where it cannot start it), and `CI=true mise run
+# ci:local`, unless ci:local passed here on this commit, the tree held to be as clean after it
+# (release_ci_local); every module published, signed, into build/release/maven and zipped
 # (centralBundle), uploaded to the Portal as the USER_MANAGED deployment sdk-kotlin-<version> and
 # waited on until the Portal has validated it, which proves the publish before anything is tagged;
 # the annotated tag, noted with CHANGELOG.md's section; the tag pushed alone to Entire, whose `main`
@@ -54,7 +68,8 @@
 # mirror. Run again after the tag, the deployment's id is gone with the process that uploaded it:
 # a deployment of the version the Portal is publishing is waited on, and otherwise the bundle is
 # built, uploaded and validated again, and that deployment published. It makes no commit and
-# pushes no `main`.
+# pushes no `main`. The command line, the siblings, the licence texts and ci:local are every SDK's,
+# in lib/release.sh.
 set -euo pipefail
 
 # shellcheck source=lib/common.sh
@@ -73,27 +88,48 @@ require_cmd mise "mise: sh .agents/setup installs it"
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$root"
 
-version=""
-yes=0
-check=0
-credentials=0
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --yes) yes=1 ;;
-    --check) check=1 ;;
-    --credentials) credentials=1 ;;
-    --dry-run | --skip-gate)
-      die "\`$1\` is no option of the release any more: CI's run on the commit is the gate, and --check runs every check and changes nothing." \
-        "mise run release <X.Y.Z> --check"
-      ;;
-    -*) die "\`$1\` is no option of the release." "bash scripts/release.sh --help" ;;
-    *)
-      [ -z "$version" ] || die "The release takes one version, and was given \`$version\` and \`$1\`." "mise run release <X.Y.Z>"
-      version="$1"
-      ;;
-  esac
-  shift
-done
+release_args "devices forget" "$@"
+version="$release_version"
+
+# The key every publication is signed with, named by its public fingerprint, which release_signing_key
+# holds MOUNTAYA_SIGNING_KEY to: another key, an old one a Keychain kept among them, is refused
+# before anything is built. A new key is a change of this line, in a commit of its own.
+# shellcheck disable=SC2034 # release_signing_key, in lib/release.sh, reads it.
+RELEASE_SIGNING_FINGERPRINT="594B7F0FA4E341B2EE977FD9D4EAFF5F09053CBA"
+# Every credential the release reads, through release_secret, which --forget forgets.
+credential_names="MOUNTAYA_SIGNING_KEY MOUNTAYA_SIGNING_PASSWORD MOUNTAYA_CENTRAL_USERNAME MOUNTAYA_CENTRAL_PASSWORD"
+
+# --forget: what the Keychain keeps of each credential, forgotten, so the next release reads it from
+# 1Password or asks for it. The credentials are the person's, so an agent's shell is refused.
+if [ "$release_opt_forget" -eq 1 ]; then
+  release_by_a_person
+  # shellcheck disable=SC2086 # Each name is a word of its own.
+  release_forget $credential_names
+  ok "The Keychain keeps none of the release's credentials: the next release reads each from 1Password or asks for it."
+  exit 0
+fi
+
+# start_emulator: the emulator ci:local runs the device tests and Trail's journey on, started where
+# none runs (release_start_emulator). It outlives the release, so it is handed none of the
+# credentials, which release_secret exported; one that cannot start stops the release, saying why:
+# the subshell's failure ends the script, under set -e.
+start_emulator() {
+  # shellcheck disable=SC2086 # Each name is a word of its own.
+  (
+    unset $credential_names
+    release_start_emulator
+  )
+}
+
+# --devices: the emulator alone, which the workspace's release starts before it runs any release,
+# so it has booted by the time ci:local runs on it. It checks nothing else, and needs no version.
+# ci:local's iOS suites need no simulator running: iosSimulatorArm64Test is the Kotlin Gradle
+# plugin's KotlinNativeSimulatorTest, whose `standalone` it sets to true, so it runs each test binary
+# with `xcrun simctl spawn --standalone <device>`, which needs no booted device and boots none. Its
+# device is the first iOS simulator `xcrun simctl list devices available` lists under its last iOS
+# runtime, which need only exist.
+[ "$release_opt_devices" -eq 0 ] || release_devices start_emulator
+
 [ -n "$version" ] || die "The release takes the version it releases." "mise run release <X.Y.Z>, such as: mise run release 0.2.0"
 entire="${RELEASE_ENTIRE_REMOTE:-origin}"
 tag="v$version"
@@ -237,7 +273,9 @@ signing_works() {
   rm -rf "$home"
   return "$works"
 }
-signing_key_works() { signing_works "$1" ""; }
+# signing_key_works <key>: whether it is the key every publication is signed with, unexpired, which
+# release_signing_key reads without importing it, then whether gpg imports it as a secret key.
+signing_key_works() { release_signing_key "$1" && signing_works "$1" ""; }
 signing_passphrase_works() { signing_works "$MOUNTAYA_SIGNING_KEY" "$1"; }
 
 # central_token_works <password>: whether the Portal answers one authenticated read made with the
@@ -275,7 +313,7 @@ take_credentials() {
   portal_auth="$(printf '%s:%s' "$MOUNTAYA_CENTRAL_USERNAME" "$MOUNTAYA_CENTRAL_PASSWORD" | base64 | tr -d '\n')"
 }
 
-if [ "$credentials" -eq 1 ]; then
+if [ "$release_opt_credentials" -eq 1 ]; then
   release_is_version "$version" || die "\`$version\` is no release version: a release is MAJOR.MINOR.PATCH, each a number with no leading zero." \
     "mise run release <X.Y.Z> --credentials, such as: mise run release 0.2.0 --credentials"
   take_credentials
@@ -317,31 +355,10 @@ if [ ! -f CHANGELOG.md ] || ! release_dated CHANGELOG.md "$version"; then
 fi
 
 # The siblings beside this checkout, each clean at the commit siblings.lock pins, so ci:local runs
-# on what CI tested this commit against.
-if ! siblings="$(sh .agents/siblings at-pins 2>&1)"; then
-  release_refuse "A sibling beside this checkout is not clean at the commit siblings.lock pins, so ci:local would
-not run on what CI tested this commit against:
-$(printf '%s\n' "$siblings" | sed 's/^/  /')
-
-  Fix: do what the lines above say for each (sh .agents/siblings status shows every pin beside its
-  sibling), then run the release again."
-fi
-
-typescript="$(cd .. && pwd -P)/sdk-typescript"
-for text in LICENSE.txt LICENCE.fr.txt; do
-  if [ ! -f "$typescript/$text" ]; then
-    release_refuse "$typescript/$text is missing, so nothing holds $text to the licence the TypeScript
-packages ship.
-
-  Fix: clone sdk-typescript beside this repository, with: entire repo clone /et/mountaya/sdk-typescript,
-  then run the release again."
-  elif ! cmp -s "$text" "$typescript/$text"; then
-    release_refuse "$text differs from sdk-typescript's, and the modules ship the TypeScript packages'
-licence byte for byte.
-
-  Fix: copy sdk-typescript's $text over this one, commit it, then run the release again."
-  fi
-done
+# on what CI tested this commit against, and the licence texts the modules ship.
+release_siblings_at_pins
+release_licence LICENSE.txt
+release_licence LICENCE.fr.txt
 
 # The licence's address, which every POM names and Maven Central keeps for good: the one the build
 # states, and one that answers.
@@ -363,24 +380,17 @@ names the licence by it, for good.
   fi
 fi
 
-# What ci:local runs on: macOS for the iOS simulator suites, and an emulator for the device tests
-# and Trail's journey. Once ci:local passed on this commit, neither is asked for.
+# What ci:local runs on: macOS for the iOS simulator suites, and the emulator for the device tests,
+# asked without starting it (release_emulator_refusal): adb, the emulator and the AVD android:emulator
+# creates. It is started once answered, after the disk check (start_emulator). Once ci:local passed
+# on this commit, neither is asked for.
 if ! release_ran ci-local "$release_head"; then
   if [ "$(uname -s)" != "Darwin" ]; then
     release_refuse "This host is $(uname -s), and mise run ci:local runs the iOS simulator suites, which macOS alone runs.
 
   Fix: run the release on a Mac with the Xcode mise.toml's toolchain:check names."
   fi
-  if ! has_cmd adb; then
-    release_refuse "adb is not on PATH, so nothing can tell whether an emulator is running for the device tests.
-
-  Fix: mise run android:packages, then run the release under mise: mise run release $version"
-  elif [ -z "$(adb devices 2>/dev/null | awk 'NR > 1 && $2 == "device"')" ]; then
-    release_refuse "No emulator is running, and mise run ci:local runs the device tests and Trail's journey on one.
-
-  Fix: boot the AVD (mise run android:emulator creates it): emulator -avd mountaya-api37 -gpu host,
-  then run the release again."
-  fi
+  release_emulator_refusal
 fi
 release_refused "sdk-kotlin $version"
 
@@ -413,8 +423,8 @@ echo "${PF_BOLD}The release of sdk-kotlin $version:${PF_RESET}"
 if release_ran ci-local "$release_head"; then
   step "mise run ci:local passed on $head_short already: it is not run again."
 else
-  step "mise run disk:check, then CI=true mise run ci:local: the toolchain check, the device tests and Trail's" \
-    "journey on the emulator, and the iOS simulator suites, the part of the gate CI cannot run."
+  step "mise run disk:check, the Android emulator started where none runs, then CI=true mise run ci:local: the" \
+    "toolchain check, the device tests and Trail's journey on the emulator, and the iOS simulator suites, the part of the gate CI cannot run."
 fi
 if [ "$resume" -eq 0 ]; then
   step "Every module, signed, published into build/release/maven and zipped (centralBundle), uploaded to" \
@@ -434,31 +444,18 @@ else
 fi
 step "A wait until the mirror, $RELEASE_MIRROR, lists $tag: mirror.yml pushes it and makes its GitHub Release."
 echo ""
-if [ "$check" -eq 1 ]; then
+if [ "$release_opt_check" -eq 1 ]; then
   ok "Every check passed: nothing was built, tagged, uploaded, pushed or published."
   exit 0
 fi
-release_confirm "sdk-kotlin $version" "$yes"
+release_confirm "sdk-kotlin $version" "$release_opt_yes"
 
 release_lock
 
-if release_ran ci-local "$release_head"; then
-  ok "mise run ci:local passed on $head_short already."
-else
-  info "Running the part of the gate CI cannot run: mise run disk:check, then CI=true mise run ci:local."
-  # The disk check passes under CI without looking, so it runs on its own first. ci:local is handed
-  # none of the credentials.
-  # shellcheck disable=SC2086 # Each credential is a word of its own to env.
-  env $signing_secrets $central_secrets mise run disk:check \
-    || die "The disk lacks room for ci:local, as the lines above say: nothing was tagged or published." \
-      "Make room (the lines above name both cleans), then run the release again."
-  # shellcheck disable=SC2086 # Each credential is a word of its own to env.
-  env $signing_secrets $central_secrets CI=true mise run ci:local \
-    || die "mise run ci:local failed on $head_short, as the log above says: nothing was tagged or published." \
-      "Fix what it reported in a commit of its own, push it, then run the release again once CI passed."
-  release_record ci-local "$release_head"
-  ok "mise run ci:local passed on $head_short."
-fi
+# The part of the gate CI cannot run, handed none of the credentials; the emulator is started after
+# the disk check.
+# shellcheck disable=SC2086 # Each credential is a word of its own to env.
+release_ci_local start_emulator $signing_secrets $central_secrets
 
 # build_bundle: every module published, signed, into the release repository, which
 # checkReleaseRepository holds to what the Portal validates, and zipped into the bundle. Gradle is

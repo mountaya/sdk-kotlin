@@ -11,7 +11,7 @@
 # Kept to what mise loads without being asked to trust the file: `min_version`, plain version
 # strings, and tasks with no template in them.
 
-min_version = "2026.9.15"
+min_version = "2026.12.0"
 
 [tools]
 # The JDK the build runs on and compiles with. The bytecode a consumer receives targets the
@@ -33,6 +33,8 @@ gradle = "9.9.1"
 android-sdk = "23.0"
 # Reads CI's runs and runs its gate on local changes (`depot ci run --workflow .depot/workflows/ci.yml`).
 depot = "2.103.29"
+# Reads depot's answers for the release (scripts/lib/release.sh).
+jq = "1.8.2"
 # Fetches, in CI, the git bundles of the siblings siblings.lock pins (`sh .agents/siblings checkout`).
 oras = "1.4.0"
 
@@ -70,8 +72,11 @@ run = "bash scripts/clean.sh"
 description = "List the shared toolchains no Mountaya checkout pins or uses any more; -- --yes deletes them. Yours to run, never an agent's"
 run = "bash scripts/clean-toolchains.sh"
 
+# Short of room, it names what frees some and what each costs, the caches the release fills again by
+# itself among them: Gradle's caches and distributions under ~/.gradle, which every build downloads
+# again, and Kotlin/Native's toolchain under ~/.konan, which the next iOS build downloads again.
 [tasks."disk:check"]
-description = "Refuse to start the gate where the disk it builds on lacks room for it"
+description = "Refuse to start the gate where the disk it builds on lacks room for it, naming the caches the release fills again by itself"
 run = "bash scripts/check-disk.sh"
 
 # The toolchain this repository builds on and mise cannot install, asserted rather than installed:
@@ -163,8 +168,8 @@ run = "./gradlew conformanceReport"
 description = "Write a release into the files: the catalog's mountaya, the README's install lines, CHANGELOG.md's dated section"
 run = "bash scripts/version.sh"
 
-# Then `mise run release <X.Y.Z>` runs where ci:local runs: macOS for the iOS simulator suites, with the emulator
-# booted for the device tests. It tags the pushed commit CI passed, after ci:local and a deployment the Portal
+# Then `mise run release <X.Y.Z>` runs where ci:local runs: macOS for the iOS simulator suites, and it starts the
+# emulator for the device tests where none runs (`--devices` starts it alone). It tags the pushed commit CI passed, after ci:local and a deployment the Portal
 # validated, pushes the tag alone, publishes what Maven Central lacks and waits for the mirror; run again, it
 # resumes where it stopped. `bash scripts/release.sh --help` says what it refuses and what it does, and `--check`
 # runs every check and changes nothing.
@@ -176,7 +181,7 @@ run = "bash scripts/release.sh"
 # bare repository as Entire and another as the mirror, in a scratch directory, and no network.
 [tasks."test:release"]
 description = "Test scripts/version.sh and scripts/release.sh against fakes: no network, no registry, no git of this repository"
-run = "bash scripts/test-release.sh"
+run = "bash scripts/release.test.sh"
 
 # What pre-commit runs: formatting, the only lint the Gradle build has on its own.
 [tasks."ci:quick"]
@@ -187,9 +192,13 @@ run = "./gradlew ktlintCheck"
 description = "ktlintCheck"
 run = "./gradlew ktlintCheck"
 
+# The tests that run on this machine's JVM, with no device: every multiplatform module's jvm target
+# (`jvmTest`), and the Android host tests of the modules that declare them, mountaya-elements' and
+# mountaya-navigation's (`testAndroidHostTest`), which run against the android target on the host.
+# Gradle runs a task named so in every project that has one.
 [tasks.test]
-description = "The JVM tests"
-run = "./gradlew test"
+description = "The tests that run on the host JVM: every module's jvmTest, and the Android host tests (testAndroidHostTest)"
+run = "./gradlew jvmTest testAndroidHostTest"
 
 [tasks.build]
 description = "Assemble every module"
