@@ -2,7 +2,7 @@
 //
 // Printed by `./gradlew :mountaya-geo:generateElements` from sdk/elements/tokens.json of
 // mountaya/schemas, contract v0.10.0, model digest
-// 4a5cea2609a33c4733e809e1cef3bc6ad90461551fbd4841d58989109c2890c2.
+// ae129dc290be0275335dd1a351710770ffb5d7d931ad1a311dd6679195a2a401.
 // A value that is wrong here is a defect in the contract's table, and the next print overwrites
 // any edit.
 

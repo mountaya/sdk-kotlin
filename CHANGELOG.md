@@ -17,6 +17,12 @@ the signed modules to Maven Central.
 
 ## [Unreleased]
 
+- `mountaya-client`: the search docs say which field the fuzzy pass matches. When the full-text pass
+  of a search matches nothing, the fuzzy pass compares the query with the name alone, so a match
+  it finds is in the name and its `matchedField` is `MatchedField.Name`. The docs of
+  `ItinerarySearchResult.score`, `ZoneSearchResult.score` and `CollectionSearchResult.score` now
+  say so; no type, call or behaviour changes.
+
 ## [0.2.0] - 2026-12-01
 
 Written against contract v0.10.0 of `mountaya/schemas` (registry version 21).
