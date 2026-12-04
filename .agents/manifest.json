@@ -1,6 +1,7 @@
 {
-  "plugins": [
-    "mountaya-kotlin"
+  "conventions": [
+    "kotlin",
+    "sdk"
   ],
   "mcp": [],
   "permissions": {
